@@ -2,6 +2,11 @@
 
 ## 0.1.0 — unreleased
 
+### Changed
+
+- Rebrand the package, CLI and public error type as TxWardKit (`txwardkit`, `TxWardKitError`).
+- Move repository metadata and documentation links to TxWardKit/txwardkit; retain original history and license notices.
+
 ### Added
 
 - Bitcoin raw and PSBT v0 inspection with exact fees and local UTXO consistency checks.

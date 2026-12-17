@@ -9,7 +9,7 @@ import {
 } from './reporting';
 import { sealReport } from './result';
 import { compareIntent } from './intent';
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 
 export function definePolicy(policy: Policy): Policy {
   return parse(policySchema, policy);
@@ -26,7 +26,7 @@ export function evaluatePolicy(
     customRules.length > 10000 ||
     customRules.some((rule) => typeof rule !== 'function')
   ) {
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_INPUT',
       'Custom rules must be an array of functions with at most 10000 entries',
     );
@@ -204,7 +204,7 @@ export function evaluatePolicy(
       policy.allowUnknownCalldata !== undefined ||
       policy.allowContractCreation !== undefined
     )
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_INPUT',
         'Ethereum policy used with Bitcoin',
       );
@@ -280,7 +280,7 @@ export function evaluatePolicy(
       policy.rejectDuplicateInputs !== undefined ||
       policy.allowRbf !== undefined
     )
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_INPUT',
         'Bitcoin policy used with Ethereum',
       );
@@ -289,7 +289,7 @@ export function evaluatePolicy(
     try {
       findings.push(validateFinding(rule(structuredClone(tx))));
     } catch {
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'CUSTOM_RULE_ERROR',
         'Custom policy failed or returned an invalid finding',
       );

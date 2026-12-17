@@ -10,7 +10,7 @@ import {
   serializeReport,
   formatReport,
   parseJsonInput,
-  TxGuardError,
+  TxWardKitError,
 } from '../src';
 import { bitcoin, eth, recipient, script } from './fixtures';
 import { finding } from '../src/reporting';
@@ -21,7 +21,7 @@ it('rejects a live summary used where withIntent requires a full report', () => 
   const report = inspectEthereum({ transaction: eth });
   expect(() =>
     withIntent(report.summary as never, { chain: 'ethereum' }),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
   expect(
     withIntent(report, { chain: 'ethereum', valueWei: eth.value }).decision,
   ).toBe('passed');
@@ -37,13 +37,13 @@ it('validates decision and reporting options at JavaScript boundaries', () => {
     { rejectUnkown: false },
   ])
     expect(() => applicationDecision(report, options as never)).toThrow(
-      TxGuardError,
+      TxWardKitError,
     );
   for (const options of [null, { redact: 'false' }, { redcat: true }])
     expect(() => serializeReport(report, options as never)).toThrow(
-      TxGuardError,
+      TxWardKitError,
     );
-  expect(() => formatReport(report, 'json' as never)).toThrow(TxGuardError);
+  expect(() => formatReport(report, 'json' as never)).toThrow(TxWardKitError);
   expect(applicationDecision(report)).toBe('reject');
   expect(applicationDecision(report, { rejectUnknown: false })).toBe('accept');
 });
@@ -59,7 +59,7 @@ it('rejects malformed custom-rule containers with typed input errors', () => {
     ),
   ])
     expect(() => evaluatePolicy(report, {}, rules as never)).toThrow(
-      TxGuardError,
+      TxWardKitError,
     );
   expect(
     evaluatePolicy(report, {}, [
@@ -74,7 +74,7 @@ it('rejects negative decoded output values before creating a report', () => {
   expect(raw).not.toBe(f.tx.toHex());
   expect(() =>
     inspectBitcoin({ format: 'raw', data: raw, network: 'mainnet' }),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
   const p = new Psbt();
   p.addInput({
     hash: '11'.repeat(32),
@@ -85,7 +85,7 @@ it('rejects negative decoded output values before creating a report', () => {
   p.addOutput({ value: 0n, script: Buffer.from(script, 'hex') });
   expect(() =>
     inspectBitcoin({ format: 'psbt', data: p.toHex(), network: 'mainnet' }),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
 });
 it('rejects nonminimal witness UTXO script lengths inside a canonical PSBT map', () => {
   const f = bitcoin();
@@ -127,7 +127,7 @@ it('rejects copied or altered reports at every decision boundary', () => {
     policyFindings: [],
     decision: 'not_assessed' as const,
   };
-  expect(() => evaluatePolicy(copy, { maxFee: 1n })).toThrow(TxGuardError);
+  expect(() => evaluatePolicy(copy, { maxFee: 1n })).toThrow(TxWardKitError);
   const findings = original.policyFindings.map((f) => ({
     ...f,
     status: 'passed' as const,
@@ -137,21 +137,23 @@ it('rejects copied or altered reports at every decision boundary', () => {
     policyFindings: findings,
     decision: 'passed' as const,
   };
-  expect(() => applicationDecision(forged)).toThrow(TxGuardError);
-  expect(() => withIntent(forged, { chain: 'ethereum' })).toThrow(TxGuardError);
+  expect(() => applicationDecision(forged)).toThrow(TxWardKitError);
+  expect(() => withIntent(forged, { chain: 'ethereum' })).toThrow(
+    TxWardKitError,
+  );
   expect(() =>
     compareIntent({ ...original.summary }, { chain: 'ethereum' }),
-  ).toThrow(TxGuardError);
-  expect(() => serializeReport(forged)).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
+  expect(() => serializeReport(forged)).toThrow(TxWardKitError);
   expect(applicationDecision(original)).toBe('reject');
   expect(() => Reflect.construct(original.constructor, [])).toThrow(
-    TxGuardError,
+    TxWardKitError,
   );
   expect(() =>
     applicationDecision(
       Object.assign(Object.create(Object.getPrototypeOf(original)), forged),
     ),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
 });
 it('freezes nested findings and summaries without retaining mutable caller evidence', () => {
   const evidence = { nested: { value: 10n } };
@@ -207,7 +209,7 @@ it.each(['01010100', '010201', 'fd01000101', '00ff'])(
         network: 'mainnet',
         policy: { maxFeeRateSatsPerVbyte: 100n },
       }),
-    ).toThrow(TxGuardError);
+    ).toThrow(TxWardKitError);
   },
 );
 it('preserves unknown final size and reports canonical finalized witness size', () => {
@@ -256,7 +258,7 @@ it('validates recipient policy addresses rather than silently accepting typos', 
   const report = inspectEthereum({ transaction: eth });
   expect(() =>
     evaluatePolicy(report, { blockedRecipients: ['not-an-address'] }),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
   const f = bitcoin();
   const btc = inspectBitcoin({
     format: 'raw',
@@ -265,7 +267,7 @@ it('validates recipient policy addresses rather than silently accepting typos', 
   });
   expect(() =>
     evaluatePolicy(btc, { blockedRecipients: ['not-an-address'] }),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
   if (btc.summary.chain !== 'bitcoin') throw new Error('Wrong chain');
   const address = btc.summary.outputs[0]?.address;
   if (!address) throw new Error('Missing address');
@@ -284,7 +286,7 @@ it('validates recipient policy addresses rather than silently accepting typos', 
       chain: 'bitcoin',
       outputs: [{ address: 'invalid', valueSats: 9000n }],
     }),
-  ).toThrow(TxGuardError);
+  ).toThrow(TxWardKitError);
 });
 it('rejects duplicate JSON keys including equivalent escaped names', () => {
   for (const text of [

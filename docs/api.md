@@ -2,7 +2,7 @@
 
 Report-only APIs require a full live report; passing a summary to `withIntent` raises `INVALID_INPUT`. Decision/serialization options reject unknown keys and incorrect types. Unsupported text/Markdown format arguments and malformed custom-rule containers also raise typed input errors.
 
-Install the local tarball with `npm install ./txguard-0.1.0.tgz`. The package root exports both ESM and CommonJS entries, each with declarations. Import types such as `Report`, `Finding`, `Summary`, `Policy`, `Intent`, `BitcoinRequest`, and `EthereumRequest` from the root.
+Install the local tarball with `npm install ./txwardkit-0.1.0.tgz`. The package root exports both ESM and CommonJS entries, each with declarations. Import types such as `Report`, `Finding`, `Summary`, `Policy`, `Intent`, `BitcoinRequest`, and `EthereumRequest` from the root.
 
 | Export                                                    | Behavior                                                                      |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -18,7 +18,7 @@ Install the local tarball with `npm install ./txguard-0.1.0.tgz`. The package ro
 | `parseJsonInput(text): unknown`                           | Parses JSON monetary fields as canonical bigint values                        |
 | `classifyScript(hex): string`                             | Classifies supported Bitcoin output script patterns                           |
 | `policySchema`, `intentSchema`                            | Strict Zod schemas for application configuration boundaries                   |
-| `TxGuardError`                                            | Typed exception with stable `code`                                            |
+| `TxWardKitError`                                          | Typed exception with stable `code`                                            |
 
 Malformed requests throw `INVALID_INPUT`. Malformed transaction encodings throw `INVALID_TRANSACTION`. Unsupported serialized Ethereum envelopes or PSBT versions throw `UNSUPPORTED_TYPE`. Metadata contradictions throw `INCONSISTENT_UTXO`; resource limits throw `INPUT_LIMIT`; failing or malformed custom rules throw `CUSTOM_RULE_ERROR`. Missing information is represented in a report rather than hidden by an exception.
 

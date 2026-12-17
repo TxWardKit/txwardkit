@@ -5,12 +5,12 @@ export type ErrorCode =
   | 'INCONSISTENT_UTXO'
   | 'INPUT_LIMIT'
   | 'CUSTOM_RULE_ERROR';
-export class TxGuardError extends Error {
+export class TxWardKitError extends Error {
   constructor(
     public readonly code: ErrorCode,
     message: string,
   ) {
     super(message);
-    this.name = 'TxGuardError';
+    this.name = 'TxWardKitError';
   }
 }

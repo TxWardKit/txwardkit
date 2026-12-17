@@ -1,7 +1,7 @@
 import { Transaction, Psbt, address } from 'bitcoinjs-lib';
 import { z } from 'zod';
 import { bitcoinRequest, parse, checkSize, scriptHex } from './schemas';
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 import type { BitcoinSummary, Report } from './types';
 import { makeReport } from './reporting';
 import { evaluatePolicy } from './policies';
@@ -30,22 +30,22 @@ function compactSize(
   let offset = start;
   const tag = bytes[offset++];
   if (tag === undefined)
-    throw new TxGuardError('INVALID_TRANSACTION', 'Truncated PSBT');
+    throw new TxWardKitError('INVALID_TRANSACTION', 'Truncated PSBT');
   if (tag < 253) return { value: tag, next: offset };
   const size = tag === 253 ? 2 : tag === 254 ? 4 : 8;
   if (offset + size > bytes.length || size === 8)
-    throw new TxGuardError('INPUT_LIMIT', 'Invalid PSBT map length');
+    throw new TxWardKitError('INPUT_LIMIT', 'Invalid PSBT map length');
   let value = 0;
   for (let i = 0; i < size; i++) value += (bytes[offset++] ?? 0) * 2 ** (i * 8);
   if (value < (size === 2 ? 253 : 65536))
-    throw new TxGuardError('INVALID_TRANSACTION', 'Noncanonical PSBT length');
+    throw new TxWardKitError('INVALID_TRANSACTION', 'Noncanonical PSBT length');
   return { value, next: offset };
 }
 
 // BIP174 global version key is 0xfb; BIP370 v2 must not reach the v0 parser.
 function checkPsbtEncoding(bytes: Uint8Array, maxItems: number): number {
   if (toHex(bytes.slice(0, 5)) !== '70736274ff')
-    throw new TxGuardError('INVALID_TRANSACTION', 'Invalid PSBT magic');
+    throw new TxWardKitError('INVALID_TRANSACTION', 'Invalid PSBT magic');
   let offset = 5;
   const compact = () => {
     const result = compactSize(bytes, offset);
@@ -61,26 +61,29 @@ function checkPsbtEncoding(bytes: Uint8Array, maxItems: number): number {
       terminated = true;
       maps++;
       if (maps > maxItems + 1)
-        throw new TxGuardError('INPUT_LIMIT', 'PSBT exceeds map limit');
+        throw new TxWardKitError('INPUT_LIMIT', 'PSBT exceeds map limit');
       continue;
     }
     terminated = false;
     const keyEnd = offset + length;
     if (keyEnd > bytes.length)
-      throw new TxGuardError('INVALID_TRANSACTION', 'Truncated PSBT key');
+      throw new TxWardKitError('INVALID_TRANSACTION', 'Truncated PSBT key');
     const keyType = compact();
     if (offset > keyEnd)
-      throw new TxGuardError('INVALID_TRANSACTION', 'Truncated PSBT key type');
+      throw new TxWardKitError(
+        'INVALID_TRANSACTION',
+        'Truncated PSBT key type',
+      );
     offset = keyEnd;
     const valueLength = compact();
     if (offset + valueLength > bytes.length)
-      throw new TxGuardError('INVALID_TRANSACTION', 'Truncated PSBT map');
+      throw new TxWardKitError('INVALID_TRANSACTION', 'Truncated PSBT map');
     if (maps === 0 && keyType === 0) {
       const unsigned = bytes.slice(offset, offset + valueLength);
       const transaction = Transaction.fromBuffer(unsigned);
       inputCount = transaction.ins.length;
       if (transaction.toHex() !== toHex(unsigned))
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_TRANSACTION',
           'Noncanonical PSBT unsigned transaction',
         );
@@ -89,24 +92,27 @@ function checkPsbtEncoding(bytes: Uint8Array, maxItems: number): number {
       const utxo = bytes.subarray(offset, offset + valueLength);
       const scriptLength = compactSize(utxo, 8);
       if (scriptLength.next + scriptLength.value !== utxo.length)
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_TRANSACTION',
           'Invalid witness UTXO script length',
         );
     }
     if (maps === 0 && keyType === 0xfb && length !== 1)
-      throw new TxGuardError('INVALID_TRANSACTION', 'Invalid PSBT version key');
+      throw new TxWardKitError(
+        'INVALID_TRANSACTION',
+        'Invalid PSBT version key',
+      );
     if (
       maps === 0 &&
       keyType === 0xfb &&
       (valueLength !== 4 ||
         bytes.slice(offset, offset + 4).some((v) => v !== 0))
     )
-      throw new TxGuardError('UNSUPPORTED_TYPE', 'Unsupported PSBT version');
+      throw new TxWardKitError('UNSUPPORTED_TYPE', 'Unsupported PSBT version');
     offset += valueLength;
   }
   if (!terminated)
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_TRANSACTION',
       'Missing PSBT map terminator',
     );
@@ -116,16 +122,19 @@ function checkPsbtEncoding(bytes: Uint8Array, maxItems: number): number {
 function checkFinalWitness(bytes: Uint8Array, maxItems: number): void {
   const count = compactSize(bytes, 0);
   if (count.value > maxItems)
-    throw new TxGuardError('INPUT_LIMIT', 'Final witness exceeds item limit');
+    throw new TxWardKitError('INPUT_LIMIT', 'Final witness exceeds item limit');
   let offset = count.next;
   for (let i = 0; i < count.value; i++) {
     const length = compactSize(bytes, offset);
     offset = length.next + length.value;
     if (offset > bytes.length)
-      throw new TxGuardError('INVALID_TRANSACTION', 'Truncated final witness');
+      throw new TxWardKitError(
+        'INVALID_TRANSACTION',
+        'Truncated final witness',
+      );
   }
   if (offset !== bytes.length)
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_TRANSACTION',
       'Unexpected final witness data',
     );
@@ -150,16 +159,19 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
             request.data,
           )
         )
-          throw new TxGuardError('INVALID_TRANSACTION', 'Invalid PSBT Base64');
+          throw new TxWardKitError(
+            'INVALID_TRANSACTION',
+            'Invalid PSBT Base64',
+          );
         bytes = Uint8Array.from(atob(request.data), (c) => c.charCodeAt(0));
       }
       if (bytes.length > maxBytes)
-        throw new TxGuardError('INPUT_LIMIT', 'Input exceeds byte limit');
+        throw new TxWardKitError('INPUT_LIMIT', 'Input exceeds byte limit');
       const maps = checkPsbtEncoding(bytes, maxItems);
       psbt = Psbt.fromBuffer(bytes, { network: net });
       tx = Transaction.fromBuffer(psbt.data.globalMap.unsignedTx.toBuffer());
       if (maps !== 1 + tx.ins.length + tx.outs.length)
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_TRANSACTION',
           'Unexpected PSBT maps or trailing data',
         );
@@ -167,18 +179,18 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
       parse(scriptHex.min(2), request.data);
       tx = Transaction.fromHex(request.data);
       if (tx.toHex() !== request.data.toLowerCase())
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_TRANSACTION',
           'Noncanonical Bitcoin transaction encoding',
         );
     }
     if (tx.ins.length === 0 || tx.outs.length === 0)
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_TRANSACTION',
         'Transaction requires inputs and outputs',
       );
     if (tx.ins.length + tx.outs.length > maxItems)
-      throw new TxGuardError('INPUT_LIMIT', 'Transaction exceeds item limit');
+      throw new TxWardKitError('INPUT_LIMIT', 'Transaction exceeds item limit');
     const supplied = new Map<
       string,
       NonNullable<typeof request.prevouts>[number]
@@ -186,7 +198,7 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
     for (const prevout of request.prevouts ?? []) {
       const key = `${prevout.txid.toLowerCase()}:${prevout.index}`;
       if (supplied.has(key))
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INCONSISTENT_UTXO',
           'Duplicate previous output metadata',
         );
@@ -208,13 +220,13 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
       if (meta?.nonWitnessUtxo) {
         const previous = Transaction.fromBuffer(meta.nonWitnessUtxo);
         if (previous.toHex() !== toHex(meta.nonWitnessUtxo))
-          throw new TxGuardError(
+          throw new TxWardKitError(
             'INCONSISTENT_UTXO',
             'Noncanonical previous transaction encoding',
           );
         const output = previous.outs[i.index];
         if (previous.getId() !== txid || !output)
-          throw new TxGuardError(
+          throw new TxWardKitError(
             'INCONSISTENT_UTXO',
             'Previous transaction reference mismatch',
           );
@@ -223,7 +235,7 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
           (known.value !== output.value ||
             toHex(known.script) !== toHex(output.script))
         )
-          throw new TxGuardError(
+          throw new TxWardKitError(
             'INCONSISTENT_UTXO',
             'Conflicting UTXO metadata',
           );
@@ -237,13 +249,13 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
           (caller.script !== undefined &&
             caller.script.toLowerCase() !== toHex(known.script)))
       )
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INCONSISTENT_UTXO',
           'Caller and PSBT UTXO mismatch',
         );
       const value = known?.value ?? caller?.valueSats;
       if (value !== undefined && (value < 0n || value > 2_100_000_000_000_000n))
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_TRANSACTION',
           'Previous output outside Bitcoin supply range',
         );
@@ -257,13 +269,13 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
     });
     for (const key of supplied.keys())
       if (!seen.has(key))
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INCONSISTENT_UTXO',
           'Unreferenced previous output metadata',
         );
     const outputs = tx.outs.map((o) => {
       if (o.value < 0n || o.value > 2_100_000_000_000_000n)
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_TRANSACTION',
           'Output outside Bitcoin supply range',
         );
@@ -285,7 +297,7 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
       outputTotal > 2_100_000_000_000_000n ||
       inputTotal > 2_100_000_000_000_000n
     )
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_TRANSACTION',
         'Transaction amount exceeds Bitcoin supply',
       );
@@ -293,7 +305,7 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
       ? inputTotal - outputTotal
       : undefined;
     if (fee !== undefined && fee < 0n)
-      throw new TxGuardError('INCONSISTENT_UTXO', 'Negative derived fee');
+      throw new TxWardKitError('INCONSISTENT_UTXO', 'Negative derived fee');
     let finalTx: Transaction | undefined;
     if (
       psbt &&
@@ -342,8 +354,8 @@ export function inspectBitcoin(input: BitcoinRequest): Report {
     if (request.policy) return evaluatePolicy(report, request.policy);
     return report;
   } catch (error) {
-    if (error instanceof TxGuardError) throw error;
-    throw new TxGuardError(
+    if (error instanceof TxWardKitError) throw error;
+    throw new TxWardKitError(
       'INVALID_TRANSACTION',
       'Invalid Bitcoin transaction encoding',
     );

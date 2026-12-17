@@ -1,5 +1,5 @@
 import { address, networks } from 'bitcoinjs-lib';
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 import type { BitcoinSummary } from './types';
 
 export function bitcoinNetwork(network: BitcoinSummary['network']) {
@@ -20,7 +20,7 @@ export function scriptForAddress(
       (b) => b.toString(16).padStart(2, '0'),
     ).join('');
   } catch {
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_INPUT',
       'Invalid Bitcoin address for network',
     );

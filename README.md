@@ -1,8 +1,8 @@
-# TxGuard
+# TxWardKit
 
 Inspect before you sign.
 
-TxGuard inspects Bitcoin and Ethereum transactions and evaluates application-defined policies before signing or broadcasting. Inspection runs locally, using exact integer monetary arithmetic and explicit unknown results.
+TxWardKit inspects Bitcoin and Ethereum transactions and evaluates application-defined policies before signing or broadcasting. Inspection runs locally, using exact integer monetary arithmetic and explicit unknown results.
 
 Version 0.1.0 is experimental and has not received an independent security audit. The package is prepared for publication; it is not yet published.
 
@@ -13,10 +13,10 @@ Inspection reports and summaries are immutable live SDK results. Pass them direc
 For the local release candidate:
 
 ```sh
-npm install ./txguard-0.1.0.tgz
+npm install ./txwardkit-0.1.0.tgz
 ```
 
-After owner-controlled publication, install with `npm install txguard` (or the scoped fallback if selected).
+After owner-controlled npm publication, install with `npm install txwardkit`.
 
 ## Usage
 
@@ -26,7 +26,7 @@ import {
   withIntent,
   applicationDecision,
   serializeReport,
-} from 'txguard';
+} from 'txwardkit';
 
 const recipient = '0x1111111111111111111111111111111111111111';
 const report = withIntent(
@@ -55,7 +55,7 @@ console.log(serializeReport(report)); // bigint values become decimal strings
 ## Bitcoin
 
 ```js
-import { inspectBitcoin } from 'txguard';
+import { inspectBitcoin } from 'txwardkit';
 
 // Synthetic unsigned transaction; previous outputs are deliberately omitted.
 const data =
@@ -100,10 +100,10 @@ Any required blocked finding blocks the report; any required unknown prevents a 
 ## CLI
 
 ```sh
-txguard --help
-txguard inspect bitcoin --psbt-file transaction.psbt --network mainnet
-txguard inspect bitcoin --hex-file transaction.hex --network mainnet
-txguard inspect ethereum --file transaction.json --policy policy.json --format json
+txwardkit --help
+txwardkit inspect bitcoin --psbt-file transaction.psbt --network mainnet
+txwardkit inspect bitcoin --hex-file transaction.hex --network mainnet
+txwardkit inspect ethereum --file transaction.json --policy policy.json --format json
 ```
 
 Use `-` as the transaction path for stdin. Outputs: `json`, `text`, `markdown`. Monetary JSON fields must be canonical decimal strings. Exit codes: 0 passing or warning, 1 blocked, 2 unknown or not assessed, 3 invalid input or execution error. See [CLI guide](docs/cli.md).
@@ -114,7 +114,7 @@ The SDK exports ESM, CommonJS, and corresponding TypeScript declarations. Node.j
 
 ## Security considerations
 
-TxGuard does not sign, broadcast, simulate execution, check balances, or validate consensus rules. No private keys or seed phrases are needed. Treat transaction metadata, ABIs, policy settings and intent as security-sensitive input. Full raw transactions are not included in reports. See [SECURITY.md](SECURITY.md) and the [threat model](docs/threat-model.md).
+TxWardKit does not sign, broadcast, simulate execution, check balances, or validate consensus rules. No private keys or seed phrases are needed. Treat transaction metadata, ABIs, policy settings and intent as security-sensitive input. Full raw transactions are not included in reports. See [SECURITY.md](SECURITY.md) and the [threat model](docs/threat-model.md).
 
 ## Documentation and contributing
 

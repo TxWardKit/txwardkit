@@ -23,7 +23,7 @@ for (const page of pages) {
         ? match
         : `href="${path}.html${hash}"`,
   );
-  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TxGuard · ${page.replace('.md', '')}</title><style>body{background:#101c30;color:#d5dbe5;font:17px/1.65 system-ui;max-width:960px;margin:auto;padding:2rem}a{color:#59d5df}nav{display:flex;gap:1rem;flex-wrap:wrap}pre{overflow:auto;background:#19283e;padding:1rem}code{font-size:.9em}table{border-collapse:collapse}td,th{padding:.5rem;border:1px solid #566276}</style><header><img src="logo.svg" width="48" alt=""><strong>TxGuard</strong><p>Inspect before you sign.</p><nav>${links}</nav></header><main>${linkedContent}</main></html>`;
+  const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TxWardKit · ${page.replace('.md', '')}</title><style>body{background:#101c30;color:#d5dbe5;font:17px/1.65 system-ui;max-width:960px;margin:auto;padding:2rem}a{color:#59d5df}nav{display:flex;gap:1rem;flex-wrap:wrap}pre{overflow:auto;background:#19283e;padding:1rem}code{font-size:.9em}table{border-collapse:collapse}td,th{padding:.5rem;border:1px solid #566276}</style><header><img src="logo.svg" width="48" alt=""><strong>TxWardKit</strong><p>Inspect before you sign.</p><nav>${links}</nav></header><main>${linkedContent}</main></html>`;
   await writeFile(`docs/_site/${page.replace('.md', '.html')}`, html);
 }
 await copyFile('docs/logo.svg', 'docs/_site/logo.svg');

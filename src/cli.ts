@@ -8,7 +8,7 @@ import {
   policySchema,
   serializeReport,
   formatReport,
-  TxGuardError,
+  TxWardKitError,
 } from './index';
 import { ethereumTransaction, parse } from './schemas';
 
@@ -23,7 +23,7 @@ function read(path: string): string {
       if (length === 0) break;
       size += length;
       if (size > 2_000_000)
-        throw new TxGuardError('INPUT_LIMIT', 'Input exceeds byte limit');
+        throw new TxWardKitError('INPUT_LIMIT', 'Input exceeds byte limit');
       chunks.push(buffer.slice(0, length));
     }
     return Buffer.concat(chunks).toString('utf8').trim();
@@ -47,7 +47,7 @@ try {
   });
   if (values.help)
     console.log(
-      'TxGuard — Inspect before you sign.\nUsage: txguard inspect bitcoin --hex-file FILE|--psbt-file FILE --network mainnet|testnet|regtest\n       txguard inspect ethereum --file FILE [--policy FILE] [--format json|text|markdown]\nUse - as FILE for stdin. Monetary JSON fields use decimal strings.\nExit: 0 passing/warnings; 1 blocked; 2 unknown/not assessed; 3 invalid input.',
+      'TxWardKit — Inspect before you sign.\nUsage: txwardkit inspect bitcoin --hex-file FILE|--psbt-file FILE --network mainnet|testnet|regtest\n       txwardkit inspect ethereum --file FILE [--policy FILE] [--format json|text|markdown]\nUse - as FILE for stdin. Monetary JSON fields use decimal strings.\nExit: 0 passing/warnings; 1 blocked; 2 unknown/not assessed; 3 invalid input.',
     );
   else if (values.version) console.log('0.1.0');
   else {
@@ -56,12 +56,12 @@ try {
       positionals[0] !== 'inspect' ||
       !['bitcoin', 'ethereum'].includes(positionals[1] ?? '')
     )
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_INPUT',
         'Expected inspect bitcoin or inspect ethereum',
       );
     if (!['json', 'text', 'markdown'].includes(values.format ?? ''))
-      throw new TxGuardError('INVALID_INPUT', 'Unsupported output format');
+      throw new TxWardKitError('INVALID_INPUT', 'Unsupported output format');
     const policy = values.policy
       ? parse(policySchema, parseJsonInput(read(values.policy)))
       : undefined;
@@ -71,7 +71,7 @@ try {
         values.file ||
         Boolean(values['hex-file']) === Boolean(values['psbt-file'])
       )
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_INPUT',
           'Specify one Bitcoin input file',
         );
@@ -81,7 +81,7 @@ try {
         network !== 'testnet' &&
         network !== 'regtest'
       )
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_INPUT',
           'Explicit Bitcoin network required',
         );
@@ -98,7 +98,7 @@ try {
         values['psbt-file'] ||
         values.network
       )
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'INVALID_INPUT',
           'Specify an Ethereum input file',
         );
@@ -124,7 +124,7 @@ try {
   }
 } catch (error) {
   console.error(
-    error instanceof TxGuardError
+    error instanceof TxWardKitError
       ? `${error.code}: ${error.message}`
       : 'INVALID_INPUT: Unable to read input or parse command',
   );

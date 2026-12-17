@@ -1,13 +1,13 @@
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 import type { Report, Summary } from './types';
 
 // Private fields distinguish live SDK results from copied or deserialized data.
-const resultKey = Symbol('TxGuard result construction');
+const resultKey = Symbol('TxWardKit result construction');
 class InspectionResult {
   readonly #origin = true;
   constructor(key: symbol) {
     if (key !== resultKey)
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_INPUT',
         'Inspection results cannot be constructed directly',
       );
@@ -34,7 +34,7 @@ export function sealReport(report: Report): Report {
     freeze(result);
     return result;
   } catch {
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_INPUT',
       'Report contains unsupported metadata',
     );
@@ -48,7 +48,7 @@ export function assertInspectionResult(value: Report | Summary): void {
     !InspectionResult.contains(value) ||
     !Object.isFrozen(value)
   ) {
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_INPUT',
       'Use an unmodified SDK inspection result',
     );

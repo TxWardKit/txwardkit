@@ -11,7 +11,7 @@ export {
 } from './reporting';
 export { parseJsonInput, policySchema, intentSchema } from './schemas';
 export type { Policy, Intent } from './schemas';
-export { TxGuardError } from './errors';
+export { TxWardKitError } from './errors';
 export type { ErrorCode } from './errors';
 export type {
   Finding,

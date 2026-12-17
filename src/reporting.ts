@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Finding, Report, Summary } from './types';
 import { parse, amount, network, scriptHex, address, hex } from './schemas';
 import { assertInspectionResult, sealReport } from './result';
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 
 const decisionOptionsSchema = z.strictObject({
   rejectUnknown: z.boolean().optional(),
@@ -333,7 +333,7 @@ export function serializeReport(
       2,
     );
   } catch {
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_INPUT',
       'Report metadata is not JSON-compatible',
     );
@@ -346,7 +346,7 @@ export function formatReport(
   validateReport(report);
   parse(z.enum(['text', 'markdown']), format);
   const lines = [
-    `TxGuard: ${report.chain} — ${report.decision}`,
+    `TxWardKit: ${report.chain} — ${report.decision}`,
     `Fee (${report.fee.kind}): ${report.fee.value?.toString() ?? 'unknown'} ${report.fee.unit}`,
     ...[...report.policyFindings, ...report.intentFindings].map(
       (f) => `${f.status}: ${f.ruleId}: ${f.message}`,

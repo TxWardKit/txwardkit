@@ -6,4 +6,4 @@ Do not post exploitable vulnerabilities, private transaction data, keys or seed 
 
 Include affected version, minimal synthetic reproduction, expected behavior and impact. Coordinate public disclosure with the maintainer. Ordinary non-sensitive bugs can use public issues after publication.
 
-TxGuard performs static inspection and configured checks. It does not verify blockchain state, unspentness, signatures, execution behavior or total L2 costs. Applications must authenticate metadata, establish intent, enforce fail-closed decisions, and protect report output. See [the threat model](docs/threat-model.md).
+TxWardKit performs static inspection and configured checks. It does not verify blockchain state, unspentness, signatures, execution behavior or total L2 costs. Applications must authenticate metadata, establish intent, enforce fail-closed decisions, and protect report output. See [the threat model](docs/threat-model.md).

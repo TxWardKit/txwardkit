@@ -1,6 +1,6 @@
 # CLI and JSON
 
-Use `txguard inspect bitcoin --hex-file transaction.hex --network mainnet` or replace `--hex-file` with `--psbt-file`. Ethereum accepts `txguard inspect ethereum --file transaction.json`. Files contain transaction data directly, not an inspection request envelope. Serialized Ethereum data is a JSON string; structured data is a JSON object.
+Use `txwardkit inspect bitcoin --hex-file transaction.hex --network mainnet` or replace `--hex-file` with `--psbt-file`. Ethereum accepts `txwardkit inspect ethereum --file transaction.json`. Files contain transaction data directly, not an inspection request envelope. Serialized Ethereum data is a JSON string; structured data is a JSON object.
 
 Example transaction.json:
 

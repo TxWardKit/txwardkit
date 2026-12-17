@@ -15,7 +15,7 @@ import {
   parse,
   checkSize,
 } from './schemas';
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 import type { EthereumSummary, Report } from './types';
 import { makeReport } from './reporting';
 import { evaluatePolicy } from './policies';
@@ -46,7 +46,7 @@ export function inspectEthereum(input: EthereumRequest): Report {
       checkSize(request.transaction, maxBytes);
       const prefix = Number.parseInt(request.transaction.slice(2, 4), 16);
       if (prefix < 0xc0 && prefix !== 1 && prefix !== 2)
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'UNSUPPORTED_TYPE',
           'Unsupported Ethereum transaction type',
         );
@@ -56,7 +56,7 @@ export function inspectEthereum(input: EthereumRequest): Report {
         parsed.type !== 'eip2930' &&
         parsed.type !== 'eip1559'
       )
-        throw new TxGuardError(
+        throw new TxWardKitError(
           'UNSUPPORTED_TYPE',
           'Unsupported Ethereum transaction type',
         );
@@ -76,12 +76,12 @@ export function inspectEthereum(input: EthereumRequest): Report {
     const itemCount =
       tx.accessList?.reduce((n, i) => n + 1 + i.storageKeys.length, 0) ?? 0;
     if (itemCount > (request.limits?.maxItems ?? 10000))
-      throw new TxGuardError('INPUT_LIMIT', 'Access list exceeds item limit');
+      throw new TxWardKitError('INPUT_LIMIT', 'Access list exceeds item limit');
     const price = tx.maxFeePerGas ?? tx.gasPrice;
     const fee =
       tx.gas !== undefined && price !== undefined ? tx.gas * price : undefined;
     if (fee !== undefined && fee > (1n << 256n) - 1n)
-      throw new TxGuardError(
+      throw new TxWardKitError(
         'INVALID_INPUT',
         'Execution-gas cost overflows uint256',
       );
@@ -196,7 +196,7 @@ export function inspectEthereum(input: EthereumRequest): Report {
             ...(decoded.args ? { args: decoded.args } : {}),
           });
           if (canonical.toLowerCase() !== data.toLowerCase())
-            throw new TxGuardError(
+            throw new TxWardKitError(
               'INVALID_INPUT',
               'Noncanonical ABI calldata',
             );
@@ -218,8 +218,8 @@ export function inspectEthereum(input: EthereumRequest): Report {
     if (request.policy) return evaluatePolicy(report, request.policy);
     return report;
   } catch (error) {
-    if (error instanceof TxGuardError) throw error;
-    throw new TxGuardError(
+    if (error instanceof TxWardKitError) throw error;
+    throw new TxWardKitError(
       'INVALID_TRANSACTION',
       'Invalid Ethereum transaction encoding',
     );

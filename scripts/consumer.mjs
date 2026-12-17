@@ -8,7 +8,7 @@ const root = resolve('.');
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, '.browser-cache');
 const browserTypes = await import('playwright');
 const browsers = (
-  process.env.TXGUARD_BROWSERS ?? 'chromium,firefox,webkit'
+  process.env.TXWARDKIT_BROWSERS ?? 'chromium,firefox,webkit'
 ).split(',');
 const npmCli =
   process.env.npm_execpath ??
@@ -48,7 +48,7 @@ assert.deepEqual(
     'package.json',
   ].sort(),
 );
-const temp = await mkdtemp(join(tmpdir(), 'txguard-consumer-'));
+const temp = await mkdtemp(join(tmpdir(), 'txwardkit-consumer-'));
 await writeFile(
   join(temp, 'package.json'),
   JSON.stringify({ private: true, type: 'module' }),
@@ -67,11 +67,11 @@ run(
 const sample = `const tx={to:'0x1111111111111111111111111111111111111111',chainId:1,value:1000000n,gas:21000n,gasPrice:10n};const report=inspectEthereum({transaction:tx,policy:{maxFee:300000n}});if(report.fee.value!==210000n||report.decision!=='passed')throw Error('Incorrect inspection');`;
 await writeFile(
   join(temp, 'esm.mjs'),
-  `import {inspectEthereum} from 'txguard';${sample}`,
+  `import {inspectEthereum,TxWardKitError} from 'txwardkit';if(new TxWardKitError('INVALID_INPUT','Synthetic input').name!=='TxWardKitError')throw Error('Incorrect public error name');${sample}`,
 );
 await writeFile(
   join(temp, 'cjs.cjs'),
-  `const {inspectEthereum}=require('txguard');${sample}`,
+  `const {inspectEthereum}=require('txwardkit');${sample}`,
 );
 run(process.execPath, ['esm.mjs'], temp);
 run(process.execPath, ['cjs.cjs'], temp);
@@ -79,7 +79,7 @@ console.log('ESM and CommonJS consumer operations passed.');
 for (const extension of ['mts', 'cts']) {
   await writeFile(
     join(temp, `types.${extension}`),
-    `import { inspectEthereum, type Report } from 'txguard';const r:Report=inspectEthereum({transaction:{value:1n}});void r;`,
+    `import { inspectEthereum, type Report } from 'txwardkit';const r:Report=inspectEthereum({transaction:{value:1n}});void r;`,
   );
   run(
     process.execPath,
@@ -121,8 +121,12 @@ run(
 );
 run(process.execPath, ['compiled/example.js'], temp);
 console.log('TypeScript declarations and example passed.');
-const cli = join(temp, 'node_modules/txguard/dist/cli.js');
+const cli = join(temp, 'node_modules/txwardkit/dist/cli.js');
 assert.match(run(process.execPath, [cli, '--version'], temp), /0\.1\.0/);
+assert.match(
+  run(npm, ['exec', '--offline', '--', 'txwardkit', '--version'], temp),
+  /0\.1\.0/,
+);
 assert.match(run(process.execPath, [cli, '--help'], temp), /Usage/);
 await writeFile(
   join(temp, 'transaction.json'),
@@ -269,7 +273,7 @@ console.log(
 );
 await writeFile(
   join(temp, 'browser-entry.mjs'),
-  `import {inspectEthereum,inspectBitcoin,serializeReport} from 'txguard';${sample}globalThis.txguardResult=JSON.parse(serializeReport(report));globalThis.bitcoinResult=inspectBitcoin({format:'raw',network:'mainnet',data:'0100000001'+'11'.repeat(32)+'0000000000ffffffff010100000000000000015100000000'}).fee.status;`,
+  `import {inspectEthereum,inspectBitcoin,serializeReport} from 'txwardkit';${sample}globalThis.txwardkitResult=JSON.parse(serializeReport(report));globalThis.bitcoinResult=inspectBitcoin({format:'raw',network:'mainnet',data:'0100000001'+'11'.repeat(32)+'0000000000ffffffff010100000000000000015100000000'}).fee.status;`,
 );
 await build({
   entryPoints: [join(temp, 'browser-entry.mjs')],
@@ -294,12 +298,12 @@ for (const name of browsers) {
       networkRequests++;
       return route.abort();
     });
-    await page.setContent('<!doctype html><title>TxGuard consumer</title>');
+    await page.setContent('<!doctype html><title>TxWardKit consumer</title>');
     await page.addScriptTag({
       content: await readFile(join(temp, 'browser.js'), 'utf8'),
     });
     assert.equal(
-      await page.evaluate(() => globalThis.txguardResult.fee.value),
+      await page.evaluate(() => globalThis.txwardkitResult.fee.value),
       '210000',
     );
     assert.equal(

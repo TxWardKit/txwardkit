@@ -1,4 +1,4 @@
-import { inspectEthereum, applicationDecision } from 'txguard';
+import { inspectEthereum, applicationDecision } from 'txwardkit';
 const report = inspectEthereum({
   transaction: {
     chainId: 1,

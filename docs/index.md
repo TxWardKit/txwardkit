@@ -1,6 +1,6 @@
-# TxGuard documentation
+# TxWardKit documentation
 
-TxGuard is a local inspection and policy layer. A wallet or backend supplies a transaction, policy, and optional intent; TxGuard returns normalized values and findings. The caller decides whether to proceed.
+TxWardKit is a local inspection and policy layer. A wallet or backend supplies a transaction, policy, and optional intent; TxWardKit returns normalized values and findings. The caller decides whether to proceed.
 
 - [API and installation](api.md)
 - [Bitcoin inspection](bitcoin.md)

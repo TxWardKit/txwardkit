@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isAddress } from 'viem';
-import { TxGuardError } from './errors';
+import { TxWardKitError } from './errors';
 
 export const amount = z
   .bigint()
@@ -138,7 +138,7 @@ export type Intent = z.infer<typeof intentSchema>;
 export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
   const result = schema.safeParse(input);
   if (!result.success)
-    throw new TxGuardError(
+    throw new TxWardKitError(
       'INVALID_INPUT',
       result.error.issues
         .map((i) => `${i.path.join('.')}: ${i.message}`)
@@ -151,7 +151,7 @@ export function checkSize(data: string, maxBytes: number) {
     data.length > maxBytes * 2 ||
     new TextEncoder().encode(data).length > maxBytes * 2
   )
-    throw new TxGuardError('INPUT_LIMIT', 'Input exceeds byte limit');
+    throw new TxWardKitError('INPUT_LIMIT', 'Input exceeds byte limit');
 }
 const moneyKeys = new Set([
   'maxFee',
@@ -177,7 +177,7 @@ export function parseJsonInput(text: string): unknown {
     text.length > 2_000_000 ||
     new TextEncoder().encode(text).length > 2_000_000
   )
-    throw new TxGuardError('INPUT_LIMIT', 'JSON exceeds byte limit');
+    throw new TxWardKitError('INPUT_LIMIT', 'JSON exceeds byte limit');
   try {
     const objects: (Set<string> | undefined)[] = [];
     let previous = '';
@@ -192,7 +192,7 @@ export function parseJsonInput(text: string): unknown {
         const key: unknown = JSON.parse(previous);
         if (keys && typeof key === 'string') {
           if (keys.has(key))
-            throw new TxGuardError('INVALID_INPUT', 'Duplicate JSON key');
+            throw new TxWardKitError('INVALID_INPUT', 'Duplicate JSON key');
           keys.add(key);
         }
       }
@@ -200,10 +200,10 @@ export function parseJsonInput(text: string): unknown {
     }
     return JSON.parse(text, (key: string, value: unknown) => {
       if (['__proto__', 'prototype', 'constructor'].includes(key))
-        throw new TxGuardError('INVALID_INPUT', 'Forbidden JSON key');
+        throw new TxWardKitError('INVALID_INPUT', 'Forbidden JSON key');
       if (moneyKeys.has(key)) {
         if (typeof value !== 'string' || !/^(0|[1-9][0-9]{0,77})$/.test(value))
-          throw new TxGuardError(
+          throw new TxWardKitError(
             'INVALID_INPUT',
             'Monetary JSON values must be canonical decimal strings',
           );
@@ -212,7 +212,7 @@ export function parseJsonInput(text: string): unknown {
       return value;
     });
   } catch (error) {
-    if (error instanceof TxGuardError) throw error;
-    throw new TxGuardError('INVALID_INPUT', 'Invalid JSON');
+    if (error instanceof TxWardKitError) throw error;
+    throw new TxWardKitError('INVALID_INPUT', 'Invalid JSON');
   }
 }

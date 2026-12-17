@@ -7,7 +7,7 @@ npm ci
 npm run release:check
 ```
 
-The release check reinstalls from the lockfile, checks formatting/lint/types, runs tests and coverage, builds SDK and documentation, validates package exports, tests the packed package in an isolated temporary directory, and audits dependencies. Browser consumer tests run Chromium, Firefox and WebKit. Set `PLAYWRIGHT_BROWSERS_PATH` to an absolute browser cache path (or `.browser-cache` inside this workspace), then run `npx playwright install chromium firefox webkit`. Browser installation is development tooling only. `TXGUARD_BROWSERS` can select a subset for targeted diagnosis; mandatory release validation uses the full default set.
+The release check reinstalls from the lockfile, checks formatting/lint/types, runs tests and coverage, builds SDK and documentation, validates package exports, tests the packed package in an isolated temporary directory, and audits dependencies. Browser consumer tests run Chromium, Firefox and WebKit. Set `PLAYWRIGHT_BROWSERS_PATH` to an absolute browser cache path (or `.browser-cache` inside this workspace), then run `npx playwright install chromium firefox webkit`. Browser installation is development tooling only. `TXWARDKIT_BROWSERS` can select a subset for targeted diagnosis; mandatory release validation uses the full default set.
 
 Add a regression test for behavior changes, especially unknown propagation, monetary bounds and metadata consistency. Use synthetic data without private keys, real funds or wallet information. Property tests have fixed seeds. Keep changes focused, explain their behavior, and use conventional commit messages. Do not make claims about audits or security guarantees.
 
