@@ -12,11 +12,5 @@
     "types": ["node"],
     "resolveJsonModule": true
   },
-  "include": [
-    "src",
-    "tests",
-    "tsup.config.ts",
-    "vitest.config.ts",
-    "examples/**/*.ts"
-  ]
+  "include": ["src", "tests", "tsup.config.ts", "vitest.config.ts"]
 }

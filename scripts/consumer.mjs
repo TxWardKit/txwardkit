@@ -29,6 +29,7 @@ function run(command, args, cwd, expected = 0, input) {
   return result.stdout;
 }
 const packed = JSON.parse(run(npm, ['pack', '--json'], root))[0];
+console.log('Packed release artifact; installing isolated consumer.');
 assert(
   packed.files.every((f) =>
     /^(dist\/|README.md$|LICENSE$|SECURITY.md$|CHANGELOG.md$|package.json$)/.test(
@@ -63,6 +64,7 @@ await writeFile(
 );
 run(process.execPath, ['esm.mjs'], temp);
 run(process.execPath, ['cjs.cjs'], temp);
+console.log('ESM and CommonJS consumer operations passed.');
 for (const extension of ['mts', 'cts']) {
   await writeFile(
     join(temp, `types.${extension}`),
@@ -74,7 +76,6 @@ for (const extension of ['mts', 'cts']) {
       join(root, 'node_modules/typescript/bin/tsc'),
       '--strict',
       '--noEmit',
-      '--skipLibCheck',
       '--target',
       'ES2022',
       '--module',
@@ -86,6 +87,29 @@ for (const extension of ['mts', 'cts']) {
     temp,
   );
 }
+await writeFile(
+  join(temp, 'example.ts'),
+  await readFile('examples/inspect.ts', 'utf8'),
+);
+run(
+  process.execPath,
+  [
+    join(root, 'node_modules/typescript/bin/tsc'),
+    '--strict',
+    '--target',
+    'ES2022',
+    '--module',
+    'NodeNext',
+    '--moduleResolution',
+    'NodeNext',
+    '--outDir',
+    'compiled',
+    'example.ts',
+  ],
+  temp,
+);
+run(process.execPath, ['compiled/example.js'], temp);
+console.log('TypeScript declarations and example passed.');
 const cli = join(temp, 'node_modules/txguard/dist/cli.js');
 assert.match(run(process.execPath, [cli, '--version'], temp), /0\.1\.0/);
 assert.match(run(process.execPath, [cli, '--help'], temp), /Usage/);
@@ -130,12 +154,107 @@ run(
   3,
 );
 run(process.execPath, [cli, '--bad-flag'], temp, 3);
+await writeFile(join(temp, 'bad-policy.json'), '{"maxFe":"1"}');
+run(
+  process.execPath,
+  [
+    cli,
+    'inspect',
+    'ethereum',
+    '--file',
+    'transaction.json',
+    '--policy',
+    'bad-policy.json',
+  ],
+  temp,
+  3,
+);
+run(
+  process.execPath,
+  [
+    cli,
+    'inspect',
+    'ethereum',
+    '--file',
+    'transaction.json',
+    '--format',
+    'yaml',
+  ],
+  temp,
+  3,
+);
+await writeFile(join(temp, 'large.json'), ' '.repeat(2000001));
+run(
+  process.execPath,
+  [cli, 'inspect', 'ethereum', '--file', 'large.json'],
+  temp,
+  3,
+);
+await writeFile(
+  join(temp, 'raw.hex'),
+  '0100000001' +
+    '11'.repeat(32) +
+    '0000000000ffffffff010100000000000000015100000000',
+);
+run(
+  process.execPath,
+  [
+    cli,
+    'inspect',
+    'bitcoin',
+    '--hex-file',
+    'raw.hex',
+    '--network',
+    'regtest',
+    '--format',
+    'markdown',
+  ],
+  temp,
+  2,
+);
+run(
+  process.execPath,
+  [cli, 'inspect', 'bitcoin', '--hex-file', 'raw.hex'],
+  temp,
+  3,
+);
+await writeFile(
+  join(temp, 'approval.json'),
+  JSON.stringify({
+    to: '0x1111111111111111111111111111111111111111',
+    data:
+      '0x095ea7b3' + '0'.repeat(24) + '22'.repeat(20) + '0'.repeat(63) + '1',
+  }),
+);
+await writeFile(
+  join(temp, 'warning-policy.json'),
+  '{"allowUnknownCalldata":false}',
+);
+assert.match(
+  run(
+    process.execPath,
+    [
+      cli,
+      'inspect',
+      'ethereum',
+      '--file',
+      'approval.json',
+      '--policy',
+      'warning-policy.json',
+    ],
+    temp,
+  ),
+  /warning: ethereum.selector-semantics/,
+);
 run(
   process.execPath,
   [cli, 'inspect', 'ethereum', '--file', '-'],
   temp,
   2,
   await readFile(join(temp, 'transaction.json'), 'utf8'),
+);
+console.log(
+  'Packed CLI success, warning, blocked, unknown and invalid-input checks passed.',
 );
 await writeFile(
   join(temp, 'browser-entry.mjs'),
@@ -171,6 +290,9 @@ try {
 } finally {
   await browser.close();
 }
+console.log(
+  'Actual Chromium Bitcoin and Ethereum operations passed with no network requests.',
+);
 // Execute the shipped README example against the installed package.
 const readme = await readFile('README.md', 'utf8');
 const snippets = [...readme.matchAll(/```(?:js|javascript)\n([\s\S]*?)```/g)];
@@ -191,6 +313,7 @@ const result = {
   browser: 'Chromium headless: Ethereum and Bitcoin; zero network requests',
   cliExitCodes: [0, 1, 2, 3],
   readmeExamples: snippets.length,
+  typescriptExamples: 1,
   node: process.version,
   platform: process.platform,
   temp,
