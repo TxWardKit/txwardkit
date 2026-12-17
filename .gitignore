@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.npm-cache/
+.research/
+*.tgz
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+.consumer/
+.env*
+test-results/
+.browser-cache/

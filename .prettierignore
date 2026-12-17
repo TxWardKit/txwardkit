@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+.npm-cache
+.research
+package-lock.json
+docs/.vitepress/dist
+docs/.vitepress/cache
+.consumer
+*.tgz
+.browser-cache
