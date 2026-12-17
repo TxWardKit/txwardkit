@@ -38,6 +38,7 @@ export const policySchema = z.strictObject({
   expectedNetwork: network.optional(),
   requiredInformation: z
     .array(z.enum(['fee', 'chainId', 'recipient', 'finalSize']))
+    .max(4)
     .optional(),
   maxFeeSats: amount.optional(),
   maxFeeRateSatsPerVbyte: amount.optional(),
@@ -178,6 +179,25 @@ export function parseJsonInput(text: string): unknown {
   )
     throw new TxGuardError('INPUT_LIMIT', 'JSON exceeds byte limit');
   try {
+    const objects: (Set<string> | undefined)[] = [];
+    let previous = '';
+    // JSON.parse discards duplicate keys before a reviver can inspect them.
+    for (const match of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\]:]/g)) {
+      const token = match[0];
+      if (token === '{') objects.push(new Set());
+      else if (token === '[') objects.push(undefined);
+      else if (token === '}' || token === ']') objects.pop();
+      else if (token === ':' && previous.startsWith('"')) {
+        const keys = objects.at(-1);
+        const key: unknown = JSON.parse(previous);
+        if (keys && typeof key === 'string') {
+          if (keys.has(key))
+            throw new TxGuardError('INVALID_INPUT', 'Duplicate JSON key');
+          keys.add(key);
+        }
+      }
+      previous = token;
+    }
     return JSON.parse(text, (key: string, value: unknown) => {
       if (['__proto__', 'prototype', 'constructor'].includes(key))
         throw new TxGuardError('INVALID_INPUT', 'Forbidden JSON key');

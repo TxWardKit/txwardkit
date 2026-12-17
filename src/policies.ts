@@ -1,6 +1,13 @@
-import { policySchema, parse, type Policy } from './schemas';
+import { policySchema, parse, address, type Policy } from './schemas';
+import { scriptForAddress } from './bitcoin-address';
 import type { CustomRule, Report } from './types';
-import { finding, aggregate, validateFinding } from './reporting';
+import {
+  finding,
+  aggregate,
+  validateFinding,
+  validateReport,
+} from './reporting';
+import { sealReport } from './result';
 import { compareIntent } from './intent';
 import { TxGuardError } from './errors';
 
@@ -13,6 +20,7 @@ export function evaluatePolicy(
   input: Policy,
   customRules: readonly CustomRule[] = [],
 ): Report {
+  validateReport(report);
   const policy = definePolicy(input);
   const tx = report.summary;
   const findings = report.policyFindings.filter(
@@ -96,16 +104,18 @@ export function evaluatePolicy(
           ...(tx.tokenCall?.recipient ? [tx.tokenCall.recipient] : []),
         ];
   const canonical = (s: string) =>
-    tx.chain === 'ethereum' ? s.toLowerCase() : s;
+    tx.chain === 'ethereum'
+      ? parse(address, s).toLowerCase()
+      : scriptForAddress(s, tx.network);
   for (const [id, list, allow] of [
     ['allowed-recipients', policy.allowedRecipients, true],
     ['blocked-recipients', policy.blockedRecipients, false],
   ] as const) {
     if (list !== undefined) {
-      const configured = list.map(canonical);
+      const configured = new Set(list.map(canonical));
       const known = recipients.filter((r): r is string => r !== undefined);
       const violation = known.some(
-        (r) => configured.includes(canonical(r)) !== allow,
+        (r) => configured.has(canonical(r)) !== allow,
       );
       check(
         `common.${id}`,
@@ -275,9 +285,9 @@ export function evaluatePolicy(
       );
     }
   }
-  return {
+  return sealReport({
     ...report,
     policyFindings: findings,
     decision: aggregate([...findings, ...report.intentFindings]),
-  };
+  });
 }

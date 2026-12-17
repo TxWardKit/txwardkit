@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   parseTransaction,
   decodeFunctionData,
+  encodeFunctionData,
   erc20Abi,
   type Abi,
   type Hex,
@@ -128,7 +129,12 @@ export function inspectEthereum(input: EthereumRequest): Report {
           args &&
           typeof args[0] === 'string' &&
           typeof args[1] === 'bigint' &&
-          data.length === 138
+          data.toLowerCase() ===
+            encodeFunctionData({
+              abi: erc20Abi,
+              functionName: 'transfer',
+              args: [args[0], args[1]],
+            }).toLowerCase()
         )
           summary.tokenCall = {
             method: 'transfer',
@@ -141,7 +147,12 @@ export function inspectEthereum(input: EthereumRequest): Report {
           args &&
           typeof args[0] === 'string' &&
           typeof args[1] === 'bigint' &&
-          data.length === 138
+          data.toLowerCase() ===
+            encodeFunctionData({
+              abi: erc20Abi,
+              functionName: 'approve',
+              args: [args[0], args[1]],
+            }).toLowerCase()
         )
           summary.tokenCall = {
             method: 'approve',
@@ -155,7 +166,12 @@ export function inspectEthereum(input: EthereumRequest): Report {
           typeof args[0] === 'string' &&
           typeof args[1] === 'string' &&
           typeof args[2] === 'bigint' &&
-          data.length === 202
+          data.toLowerCase() ===
+            encodeFunctionData({
+              abi: erc20Abi,
+              functionName: 'transferFrom',
+              args: [args[0], args[1], args[2]],
+            }).toLowerCase()
         )
           summary.tokenCall = {
             method: 'transferFrom',
@@ -174,6 +190,16 @@ export function inspectEthereum(input: EthereumRequest): Report {
             abi: request.abi,
             data: data as Hex,
           });
+          const canonical = encodeFunctionData({
+            abi: request.abi,
+            functionName: decoded.functionName,
+            ...(decoded.args ? { args: decoded.args } : {}),
+          });
+          if (canonical.toLowerCase() !== data.toLowerCase())
+            throw new TxGuardError(
+              'INVALID_INPUT',
+              'Noncanonical ABI calldata',
+            );
           summary.abiCall = {
             functionName: decoded.functionName,
             ...(decoded.args ? { args: decoded.args } : {}),

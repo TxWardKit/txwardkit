@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, readSync, statSync } from 'node:fs';
+import { openSync, closeSync, readSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import {
   inspectBitcoin,
@@ -13,21 +13,23 @@ import {
 import { ethereumTransaction, parse } from './schemas';
 
 function read(path: string): string {
-  if (path !== '-' && statSync(path).size > 2_000_000)
-    throw new TxGuardError('INPUT_LIMIT', 'File exceeds byte limit');
-  if (path !== '-') return readFileSync(path, 'utf8').trim();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  const buffer = new Uint8Array(65536);
-  for (;;) {
-    const length = readSync(0, buffer, 0, buffer.length, null);
-    if (length === 0) break;
-    size += length;
-    if (size > 2_000_000)
-      throw new TxGuardError('INPUT_LIMIT', 'Stdin exceeds byte limit');
-    chunks.push(buffer.slice(0, length));
+  const fd = path === '-' ? 0 : openSync(path, 'r');
+  try {
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    const buffer = new Uint8Array(65536);
+    for (;;) {
+      const length = readSync(fd, buffer, 0, buffer.length, null);
+      if (length === 0) break;
+      size += length;
+      if (size > 2_000_000)
+        throw new TxGuardError('INPUT_LIMIT', 'Input exceeds byte limit');
+      chunks.push(buffer.slice(0, length));
+    }
+    return Buffer.concat(chunks).toString('utf8').trim();
+  } finally {
+    if (fd !== 0) closeSync(fd);
   }
-  return Buffer.concat(chunks).toString('utf8').trim();
 }
 try {
   const { values, positionals } = parseArgs({

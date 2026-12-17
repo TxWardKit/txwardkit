@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { Finding, Report, Summary } from './types';
 import { parse, amount, network, scriptHex, address, hex } from './schemas';
+import { assertInspectionResult, sealReport } from './result';
+import { TxGuardError } from './errors';
 
 export function finding(
   ruleId: string,
@@ -53,6 +55,7 @@ export function applicationDecision(
   report: Report,
   options: { rejectUnknown?: boolean } = {},
 ): 'accept' | 'reject' | 'not_assessed' {
+  validateReport(report);
   const decision = aggregate([
     ...report.policyFindings,
     ...report.intentFindings,
@@ -94,7 +97,7 @@ export function makeReport(
       ),
       required: false,
     });
-  return {
+  return sealReport({
     schemaVersion: '1',
     chain: summary.chain,
     inputFormat,
@@ -139,7 +142,7 @@ export function makeReport(
             'No execution simulation, token identity verification, or contract legitimacy checks.',
             'Only native value and maximum execution-gas cost enter total-spend checks.',
           ],
-  };
+  });
 }
 const findingSchema = z.strictObject({
   ruleId: z.string().min(1),
@@ -273,11 +276,16 @@ const reportSchema = z
     'Inconsistent report',
   );
 /** Stable JSON with decimal bigint values. Redaction removes evidence and transaction metadata. */
+export function validateReport(report: Report): void {
+  parse(reportSchema, report);
+  assertInspectionResult(report);
+}
+
 export function serializeReport(
   report: Report,
   options: { redact?: boolean } = {},
 ): string {
-  parse(reportSchema, report);
+  validateReport(report);
   const value = options.redact
     ? {
         schemaVersion: report.schemaVersion,
@@ -302,23 +310,31 @@ export function serializeReport(
         limitations: report.limitations,
       }
     : report;
-  return JSON.stringify(
-    value,
-    (_key, v: unknown) => {
-      if (typeof v === 'bigint') return v.toString();
-      if (typeof v === 'object' && v !== null && !Array.isArray(v))
-        return Object.fromEntries(
-          Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
-        );
-      return v;
-    },
-    2,
-  );
+  try {
+    return JSON.stringify(
+      value,
+      (_key, v: unknown) => {
+        if (typeof v === 'bigint') return v.toString();
+        if (typeof v === 'object' && v !== null && !Array.isArray(v))
+          return Object.fromEntries(
+            Object.entries(v).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+          );
+        return v;
+      },
+      2,
+    );
+  } catch {
+    throw new TxGuardError(
+      'INVALID_INPUT',
+      'Report metadata is not JSON-compatible',
+    );
+  }
 }
 export function formatReport(
   report: Report,
   format: 'text' | 'markdown' = 'text',
 ): string {
+  validateReport(report);
   const lines = [
     `TxGuard: ${report.chain} — ${report.decision}`,
     `Fee (${report.fee.kind}): ${report.fee.value?.toString() ?? 'unknown'} ${report.fee.unit}`,

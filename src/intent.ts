@@ -1,11 +1,14 @@
 import { intentSchema, parse, type Intent } from './schemas';
 import { finding, aggregate } from './reporting';
 import type { Summary, Finding, Report } from './types';
+import { assertInspectionResult, sealReport } from './result';
+import { scriptForAddress } from './bitcoin-address';
 
 export function compareIntent(
   transaction: Summary | Report,
   input: Intent,
 ): Finding[] {
+  assertInspectionResult(transaction);
   const intent = parse(intentSchema, input);
   const tx = 'summary' in transaction ? transaction.summary : transaction;
   if (intent.chain !== tx.chain)
@@ -24,23 +27,30 @@ export function compareIntent(
       ]),
     );
   if (intent.chain === 'bitcoin' && tx.chain === 'bitcoin') {
-    const remaining = [...tx.outputs];
+    const available = new Map<string, number[]>();
+    const consumed = new Set<number>();
+    tx.outputs.forEach((output, index) => {
+      const key = `${output.script}:${output.valueSats}`;
+      const indexes = available.get(key) ?? [];
+      indexes.push(index);
+      available.set(key, indexes);
+    });
     for (const expected of intent.outputs) {
-      const index = remaining.findIndex(
-        (o) =>
-          o.valueSats === expected.valueSats &&
-          (expected.script !== undefined
-            ? o.script === expected.script.toLowerCase()
-            : o.address === expected.address),
-      );
+      const script =
+        expected.script?.toLowerCase() ??
+        scriptForAddress(expected.address ?? '', tx.network);
+      const index = available.get(`${script}:${expected.valueSats}`)?.pop();
       check(
         'expected-output',
-        index >= 0,
-        index >= 0 ? 'Expected output present' : 'Expected output missing',
+        index !== undefined,
+        index !== undefined
+          ? 'Expected output present'
+          : 'Expected output missing',
         { expected },
       );
-      if (index >= 0) remaining.splice(index, 1);
+      if (index !== undefined) consumed.add(index);
     }
+    const remaining = tx.outputs.filter((_, index) => !consumed.has(index));
     if (!intent.allowAdditionalOutputs)
       check(
         'unexpected-outputs',
@@ -116,9 +126,9 @@ export function compareIntent(
 }
 export function withIntent(report: Report, intent: Intent): Report {
   const intentFindings = compareIntent(report, intent);
-  return {
+  return sealReport({
     ...report,
     intentFindings,
     decision: aggregate([...report.policyFindings, ...intentFindings]),
-  };
+  });
 }
