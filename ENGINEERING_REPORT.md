@@ -28,6 +28,8 @@ Build/test versions include TypeScript 6.0.3, tsup 9.0.0, Vitest/coverage 5.1.2,
 
 ## Maintainer review
 
+The same review brief was repeated after `8b97854`. That pass found a remaining error-contract gap: `withIntent` accepted the identity of a live summary before trying to use report-only fields, producing a raw TypeError. It now validates the full report first. Decision/serialization options, format arguments and custom-rule containers also have explicit runtime validation, with three additional regression tests. These changes are committed as `c19f1a4`; no new transaction-policy bypass was reproduced in this repeat pass. The complete release aggregate and fresh Node 22/24, Linux and three-browser consumer checks were repeated successfully after these changes; the artifact below supersedes the previous review's tarball.
+
 The review reproduced and fixed report tampering, permissive Bitcoin/PSBT framing, negative decoded Bitcoin values, malformed finalized witnesses, noncanonical ERC-20 padding, invalid recipient policy addresses, duplicate JSON keys, unbounded special-file reads, and quadratic output matching. See [FINAL_REVIEW.md](FINAL_REVIEW.md) for impact, fixes and regression evidence.
 
 The documentation builder itself still used a framework-specific hidden output directory despite being a custom Markdown builder. It now writes to `docs/_site`, and all deployment instructions and ignores match. External Markdown URLs are preserved rather than rewritten to nonexistent HTML URLs. The built site has ten pages; 109 local links and preservation of external Markdown URLs were checked.
@@ -36,9 +38,9 @@ Every tracked source file, new helper, test, example, configuration, workflow an
 
 ## Measured tests and runtime verification
 
-99 Vitest tests pass across five files: 82 existing tests plus 17 review cases. Property tests use seeds 140174 (100 ratio cases) and 174370 (50 Bitcoin amount cases); iterations are not counted as separate tests. Public Bitcoin vectors check non-witness and witness weight/vsize; EIP-155 checks signed-envelope parsing and exact gas cost. Private keys are neither stored nor used.
+102 Vitest tests pass across five files: 82 existing tests plus 20 review cases. Property tests use seeds 140174 (100 ratio cases) and 174370 (50 Bitcoin amount cases); iterations are not counted as separate tests. Public Bitcoin vectors check non-witness and witness weight/vsize; EIP-155 checks signed-envelope parsing and exact gas cost. Private keys are neither stored nor used.
 
-Measured SDK coverage: 96.91% lines (471/486), 100% functions (82/82), 95.57% branches (626/655), 97.12% statements (507/522). CLI behavior is exercised through installed artifacts rather than included in SDK source instrumentation.
+Measured SDK coverage: 96.96% lines (480/495), 100% functions (83/83), 95.60% branches (631/660), 97.17% statements (516/531). CLI behavior is exercised through installed artifacts rather than included in SDK source instrumentation.
 
 Executed environments: Windows Node 24.18.0 and portable Node 22.24.0; native Linux Node 22.24.0 inside the existing Ubuntu WSL distribution. Portable Node binaries were SHA-256 checked against official HTTPS checksum manifests, without changing system installations. Windows packed consumers compiled ESM/CommonJS declarations without skipLibCheck, executed both README examples and the standalone TypeScript example, tested CLI exit codes and malformed/oversized inputs, and ran Chromium 160.0.8195.19, Firefox 162.0 and WebKit 27.2 with zero SDK network requests. Native Linux consumers exercised ESM/CJS, result integrity, CLI codes 0–3 and bounded `/dev/zero` reading.
 
@@ -48,7 +50,7 @@ No macOS process, native Linux Node 24 release suite, or Linux browser run is cl
 
 The final complete post-review `npm run release:check` passed with exit code 0. Its clean `npm ci`, formatting, lint, strict type checking, tests, coverage, SDK build, documentation build, package validators, fresh tarball consumers and advisory audit all exited 0. Separate final `npm pack --dry-run` and `npm pack` both exited 0. The installed consumer ran every browser engine; the aggregate explicitly overrides diagnostic browser subsets.
 
-Final artifact: `txguard-0.1.0.tgz`, 43,966 bytes compressed and 187,199 bytes unpacked, with exactly ten intended files. SHA-256: `6be1611042a89e31e554b971c28586408375fb9e52be84c5a23de1c83b44be5c`. Explicit repacking reproduced the consumer artifact. No remote package or documentation deployment was performed.
+Final artifact: `txguard-0.1.0.tgz`, 44,409 bytes compressed and 189,207 bytes unpacked, with exactly ten intended files. SHA-256: `5c49c6ce01a078a3209b5a166014ad2fc626abff8b5a05b7785d2672b6c14909`. Explicit repacking reproduced the consumer artifact. No remote package or documentation deployment was performed.
 
 The final checksum-identical artifact passed repeated native Linux checks and the complete Node 22 Windows consumer suite, including all three browsers. The checksum was recalculated after the final consumer repack and remained unchanged. The working tree is clean at handoff after the report-only commit; generated artifacts and caches remain ignored. The final verdict is READY FOR OWNER-CONTROLLED PUBLICATION, with external CI/setup and independent auditing explicitly unclaimed.
 

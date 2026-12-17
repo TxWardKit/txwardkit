@@ -5,7 +5,7 @@
 - Use Node 22.18+ or 24.11+ for the development toolchain. The SDK runtime floor is Node 22.14/24.
 - Set `PLAYWRIGHT_BROWSERS_PATH` to the workspace's `.browser-cache` (or another absolute cache path), then run `npx playwright install chromium firefox webkit`. Linux CI adds `--with-deps`.
 - Run `npm ci` and `npm run release:check`. The aggregate includes all mandatory quality/build/package/consumer/audit gates and forces all three browsers.
-- Run `npm pack --dry-run` and `npm pack`; inspect the ten-file allowlist and compare the SHA-256 with FINAL_REVIEW.md.
+- Run `npm pack --dry-run` and `npm pack`; inspect the ten-file allowlist and compare the SHA-256 with FINAL_REVIEW.md. Repack after every source or packaged-documentation change; checksums from earlier reviews no longer apply.
 - Review report-integrity behavior, metadata assumptions and unsupported formats. Live reports cannot be reconstructed from JSON.
 - Confirm a clean working tree and real remote CI results before the owner chooses to publish.
 

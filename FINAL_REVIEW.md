@@ -1,12 +1,16 @@
 # TxGuard 0.1.0 final maintainer review
 
-Review date: 2026-12-18. This is a second-pass source and release review with reproduced results, not an independent security audit or certification. No external publication, repository creation, push, deployment, release or account-setting change was performed.
+Review date: 2026-12-18. This is a repeat source and release review with reproduced results, not an independent security audit or certification. No external publication, repository creation, push, deployment, release or account-setting change was performed.
 
 Final verdict: **READY FOR OWNER-CONTROLLED PUBLICATION**.
+
+The repeat post-change aggregate and final artifact checks passed. This verdict applies to the fixes in `c19f1a4` and the checksum below, superseding the previous artifact recorded at `8b97854`.
 
 All mandatory local gates and final artifact checks passed. This verdict does not imply an independent audit, security certification, completed remote CI or configured publishing accounts. The owner must complete the external steps below before publishing.
 
 ## Scope and findings
+
+The identical brief was submitted again after revision `8b97854`. The repeat pass retained the prior security fixes and reproduced one additional API-contract defect: a branded summary passed to report-only `withIntent` escaped as a raw TypeError. Report-only shape validation now runs first. Decision/serialization options, output format arguments and custom-rule containers also receive explicit runtime validation. Three additional regression tests cover these boundaries. This is an error-contract correction, not evidence of another transaction-policy bypass.
 
 Inspected every tracked source file, all existing tests and new regressions, public examples, README, documentation, package metadata/lockfile, configuration, contribution/security documents, changelog and workflows. Reviewed trust boundaries, exact arithmetic, input limits, supported envelopes, report consumers, unknown propagation, intent multiplicity, and release controls. Existing tests and coverage were rerun; their previous claims were not treated as evidence.
 
@@ -27,9 +31,9 @@ No signing, broadcasting, simulation, RPC integration or unrelated features were
 
 ## Tests and measured coverage
 
-99 tests pass in five Vitest files, including 17 new review cases. Existing tests were retained without weaker assertions or compiler/coverage changes. Public non-witness and P2WSH Bitcoin vectors preserve upstream expected size/weight and the upstream MIT notice. The EIP-155 signed example verifies recipient, nonce, native value and exact maximum execution-gas cost; no signing material is included. Fixture provenance is in `tests/fixtures/README.md`.
+102 tests pass in five Vitest files, including 20 new review cases. Existing tests were retained without weaker assertions or compiler/coverage changes. Public non-witness and P2WSH Bitcoin vectors preserve upstream expected size/weight and the upstream MIT notice. The EIP-155 signed example verifies recipient, nonce, native value and exact maximum execution-gas cost; no signing material is included. Fixture provenance is in `tests/fixtures/README.md`.
 
-Coverage: lines 96.91% (471/486), functions 100% (82/82), branches 95.57% (626/655), statements 97.12% (507/522). This measures SDK source; the CLI is tested by executing the installed artifact. Property-test iterations are not added to the test count.
+Coverage: lines 96.96% (480/495), functions 100% (83/83), branches 95.60% (631/660), statements 97.17% (516/531). This measures SDK source; the CLI is tested by executing the installed artifact. Property-test iterations are not added to the test count.
 
 The complete final post-change aggregate passed. Actual command results:
 
@@ -39,7 +43,7 @@ The complete final post-change aggregate passed. Actual command results:
 | `npm run format:check`               | 0                                                         |
 | `npm run lint`                       | 0                                                         |
 | `npm run typecheck`                  | 0; strict settings retained                               |
-| `npm run test`                       | 0; 99 tests in five files                                 |
+| `npm run test`                       | 0; 102 tests in five files                                |
 | `npm run test:coverage`              | 0; all thresholds passed                                  |
 | `npm run build`                      | 0; ESM, CJS, declarations and CLI                         |
 | `npm run build:docs`                 | 0; ten static pages                                       |
@@ -79,15 +83,15 @@ Public checks on 2026-12-18:
 
 Successful dependency registry responses distinguish these observations from authentication/connectivity errors. Public absence does not guarantee registration rights, reserve a name, or reveal a private repository.
 
-Final artifact: `txguard-0.1.0.tgz`, **43,966 bytes compressed**, **187,199 bytes unpacked**, ten files. SHA-256:
+Final artifact: `txguard-0.1.0.tgz`, **44,409 bytes compressed**, **189,207 bytes unpacked**, ten files. SHA-256:
 
 ```text
-6be1611042a89e31e554b971c28586408375fb9e52be84c5a23de1c83b44be5c
+5c49c6ce01a078a3209b5a166014ad2fc626abff8b5a05b7785d2672b6c14909
 ```
 
 A new tarball is created from the reviewed build for every consumer run; no previous implementation artifact is reused. The consumer asserts exactly ten intended files: package.json, README.md, LICENSE, SECURITY.md, CHANGELOG.md, dist/index.js, dist/index.cjs, dist/index.d.ts, dist/index.d.cts and dist/cli.js. ESM and CJS declarations, CLI executable and runtime dependency resolution are tested from fresh temporary installs outside the repository.
 
-After final packing, this exact artifact was retested in native Linux and in the complete Node 22 Windows consumer suite, including TypeScript and all three browsers. Its SHA-256 was recalculated after the final consumer repack and matched the checksum above. The final Node 24 aggregate and Node 22 consumer both reported the same 43,966-byte package.
+After final packing, this exact artifact was retested in native Linux and in the complete Node 22 Windows consumer suite, including TypeScript and all three browsers. Its SHA-256 was recalculated after the final consumer repack and matched the checksum above. The final Node 24 aggregate and Node 22 consumer both reported the same 44,409-byte package.
 
 Tracked files and packed contents were checked for credentials, private fixtures, local paths, temporary reports, caches and unrelated build artifacts. No such exposure was found. Public fixture attribution stays in tests; package dependencies retain their own licenses. The SDK does not require development dependencies at runtime.
 
@@ -141,6 +145,9 @@ No blockchain-state, signature, balance, intrinsic-gas, base-fee or consensus-ac
 Independent auditing, a playground and broader external runtime evidence are deferred. Those limits do not become passing checks. The owner still decides whether the documented scope and evidence justify publication.
 
 Original history through `c4196d8` is preserved. Review commits:
+
+- `c19f1a4` — repeat-review typed validation for report-only calls, public options and custom-rule containers, with three regressions.
+- `8b97854` — previous completed review report, retained in history.
 
 - `9aefc7b` — immutable result integrity and strict transaction boundaries.
 - `e50f9eb` — adversarial and protocol-vector regressions.
