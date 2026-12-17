@@ -1,77 +1,39 @@
-# Release checklist
+# TxWardKit release checklist
+
+## Initial GitHub push
+
+The destination already exists: [TxWardKit/txwardkit](https://github.com/TxWardKit/txwardkit). Do not create a replacement repository. The current authorization covers rebranding, local validation and the initial push of the complete existing history to main.
+
+- Verify both the connected account and Git Credential Manager authenticate as `dansonofbass`.
+- Verify the destination has no commits or refs immediately before pushing. Stop if unexpected remote content exists.
+- Preserve original commits, author metadata, MIT notices and upstream fixture attribution. Never force-push or rewrite history.
+- Scan tracked files and the complete Git history for secrets and unintended private information.
+- Run the complete local release checks and verify all 102 tests.
+- Generate a fresh `txwardkit-0.1.0.tgz` and record its SHA-256.
+- Configure origin as `https://github.com/TxWardKit/txwardkit.git` and push main normally.
+- Compare the full local and remote commit hashes; report the actual Actions run status.
+
+GitHub CLI is optional. Native Git with the existing credential manager can push the complete history. A connector-created snapshot or flattened upload is not a substitute for a Git push.
 
 ## Local validation
 
-- Use Node 22.18+ or 24.11+ for the development toolchain. The SDK runtime floor is Node 22.14/24.
-- Set `PLAYWRIGHT_BROWSERS_PATH` to the workspace's `.browser-cache` (or another absolute cache path), then run `npx playwright install chromium firefox webkit`. Linux CI adds `--with-deps`.
-- Run `npm ci` and `npm run release:check`. The aggregate includes all mandatory quality/build/package/consumer/audit gates and forces all three browsers.
-- Run `npm pack --dry-run` and `npm pack`; inspect the ten-file allowlist and compare the SHA-256 with FINAL_REVIEW.md. Repack after every source or packaged-documentation change; checksums from earlier reviews no longer apply.
-- Review report-integrity behavior, metadata assumptions and unsupported formats. Live reports cannot be reconstructed from JSON.
-- Confirm a clean working tree and real remote CI results before the owner chooses to publish.
-
-## GitHub publication — only after explicit owner approval
-
-These are operator instructions, not actions performed by the review. Commands assume GitHub CLI is already available and authenticated as the owner. A public 404 does not prove the absence of a private repository.
+Use Node 22.18+ or 24.11+ for development. The SDK supports Node 22.14+ and 24. Set `PLAYWRIGHT_BROWSERS_PATH` to the workspace's `.browser-cache`, then install development browsers with `npx playwright install chromium firefox webkit` if missing.
 
 ```sh
-gh auth status
-gh repo view dansonofbass/txguard
+npm ci
+npm run release:check
+npm pack --dry-run
+npm pack
 ```
 
-Only after confirming the repository is absent and approving creation:
+The aggregate runs formatting, lint, strict type checking, tests, coverage, SDK/docs builds, package validation, fresh installed-package consumers and advisory auditing. It enforces Chromium, Firefox and WebKit. Verify `txwardkit` imports, the CLI executable, both declaration formats, exactly ten package files, and the checksum recorded in FINAL_REVIEW.md. Repack after source or packaged-documentation changes.
 
-```sh
-gh repo create dansonofbass/txguard --public --source=. --remote=origin --description "Offline transaction inspection and configurable policy enforcement for Bitcoin and Ethereum."
-git remote -v
-git push -u origin main
-```
+## Separate future approvals
 
-Do not overwrite an existing origin or repository. Enable private vulnerability reporting, branch protections and the `npm-release` environment with required owner reviewers. Wait for actual CI on Ubuntu/Windows/macOS and Node 22/24. No remote result has yet been verified.
+Stop after the initial push and status report. npm publication, GitHub releases/tags, repository topics, organization settings, a website repository and documentation deployment are not part of the current authorization.
 
-## First npm publication — separate owner approval required
+The npm package name is `txwardkit`, version 0.1.0, maintained by `dansonofbass`. Recheck registry availability before a later approved publication; a 404 does not reserve a name. First account-authenticated publication and later trusted-publisher configuration require separate owner instructions.
 
-Recheck the public registry and the owner's naming rights. A 404 only means the package is not publicly visible. The preferred package is `txguard`. If the scoped fallback is required, update the name, lockfile, imports, examples, consumer paths and documentation together, then repeat every validation gate.
+Any later npm trusted publisher must identify organization `TxWardKit`, repository `txwardkit`, workflow `release.yml` and environment `npm-release`. The existing release workflow is manually dispatched from main and never publishes on pushes or pull requests. Its environment protection and npm relationship are not configured by this task.
 
-PowerShell commands (`npm` can replace `npm.cmd` in other shells):
-
-```powershell
-npm.cmd view txguard version --registry=https://registry.npmjs.org
-npm.cmd view '@dansonofbass/txguard' version --registry=https://registry.npmjs.org
-npm.cmd login
-npm.cmd whoami
-npm.cmd run release:check
-npm.cmd pack --dry-run
-npm.cmd pack
-Get-FileHash -Algorithm SHA256 -LiteralPath ./txguard-0.1.0.tgz
-```
-
-After reviewing the exact artifact and approving publication:
-
-```powershell
-npm.cmd publish ./txguard-0.1.0.tgz --access public
-npm.cmd view txguard@0.1.0 version dist.integrity dist.tarball --json
-```
-
-Use the owner's current 2FA/account-authenticated flow. Do not assume an unpublished package already has a trusted publisher. Do not add `--provenance` to a local environment that cannot generate supported attestations. Remove unpublished wording only after registry publication is verified.
-
-## Subsequent OIDC releases
-
-Configure the existing package's npm trusted publisher with owner `dansonofbass`, repository `txguard`, workflow `release.yml`, environment `npm-release`, and publishing permission. Node 22.14+ and npm 11.5.1+ are required by the [official npm documentation](https://docs.npmjs.com/trusted-publishers/); the workflow uses Node 24 on GitHub-hosted runners. Newly created publisher configurations must complete their first successful publish within the documented two-day activation window. Plan this setup for the next approved version rather than attempting to republish 0.1.0.
-
-Update version/lockfile, CLI version, tests and changelog together; validate and review. After explicit owner authorization:
-
-```sh
-gh workflow run release.yml --ref main --repo dansonofbass/txguard
-```
-
-The owner must then approve the protected environment. The workflow runs the complete gate before `npm publish --access public --provenance`. OIDC and provenance have not been tested against a live package. No ordinary push/PR publishes, and no credentials are stored in workflows.
-
-## Documentation deployment — separate owner approval required
-
-```sh
-npm run build:docs
-```
-
-The custom Markdown builder's actual output is `docs/_site`; deploy the contents of that directory to an approved static host. It contains index.html, nine other pages and logo.svg. All internal links are relative, so serving it under a subdirectory is supported. No VitePress command, framework cache directory, hosting account or domain is required. No site has been deployed. The playground remains deferred.
-
-Public release tags and GitHub releases also require explicit approval; use the factual 0.1.0 changelog after npm publication is verified. Never imply independent certification, production adoption or remote CI success from local validation.
+The custom documentation builder writes to `docs/_site` using `npm run build:docs`. No deployment is performed during validation. Version 0.1.0 remains experimental and has not received an independent security audit.
