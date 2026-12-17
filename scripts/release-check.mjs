@@ -20,6 +20,7 @@ for (const args of [
 ]) {
   const result = spawnSync(process.execPath, [npmCli, ...args], {
     stdio: 'inherit',
+    env: { ...process.env, TXGUARD_BROWSERS: 'chromium,firefox,webkit' },
   });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

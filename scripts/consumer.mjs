@@ -6,7 +6,10 @@ import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 const root = resolve('.');
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(root, '.browser-cache');
-const { chromium } = await import('playwright');
+const browserTypes = await import('playwright');
+const browsers = (
+  process.env.TXGUARD_BROWSERS ?? 'chromium,firefox,webkit'
+).split(',');
 const npmCli =
   process.env.npm_execpath ??
   join(dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
@@ -30,12 +33,20 @@ function run(command, args, cwd, expected = 0, input) {
 }
 const packed = JSON.parse(run(npm, ['pack', '--json'], root))[0];
 console.log('Packed release artifact; installing isolated consumer.');
-assert(
-  packed.files.every((f) =>
-    /^(dist\/|README.md$|LICENSE$|SECURITY.md$|CHANGELOG.md$|package.json$)/.test(
-      f.path,
-    ),
-  ),
+assert.deepEqual(
+  packed.files.map((f) => f.path).sort(),
+  [
+    'CHANGELOG.md',
+    'LICENSE',
+    'README.md',
+    'SECURITY.md',
+    'dist/cli.js',
+    'dist/index.cjs',
+    'dist/index.d.cts',
+    'dist/index.d.ts',
+    'dist/index.js',
+    'package.json',
+  ].sort(),
 );
 const temp = await mkdtemp(join(tmpdir(), 'txguard-consumer-'));
 await writeFile(
@@ -269,29 +280,40 @@ await build({
   target: 'es2022',
   tsconfig: join(root, 'tsconfig.json'),
 });
-const browser = await chromium.launch({ headless: true });
-try {
-  const page = await browser.newPage();
-  let networkRequests = 0;
-  await page.route('**/*', (route) => {
-    networkRequests++;
-    return route.abort();
-  });
-  await page.setContent('<!doctype html><title>TxGuard consumer</title>');
-  await page.addScriptTag({
-    content: await readFile(join(temp, 'browser.js'), 'utf8'),
-  });
-  assert.equal(
-    await page.evaluate(() => globalThis.txguardResult.fee.value),
-    '210000',
+const browserResults = [];
+for (const name of browsers) {
+  assert(
+    ['chromium', 'firefox', 'webkit'].includes(name),
+    'Unsupported browser selection',
   );
-  assert.equal(await page.evaluate(() => globalThis.bitcoinResult), 'unknown');
-  assert.equal(networkRequests, 0);
-} finally {
-  await browser.close();
+  const browser = await browserTypes[name].launch({ headless: true });
+  try {
+    const page = await browser.newPage();
+    let networkRequests = 0;
+    await page.route('**/*', (route) => {
+      networkRequests++;
+      return route.abort();
+    });
+    await page.setContent('<!doctype html><title>TxGuard consumer</title>');
+    await page.addScriptTag({
+      content: await readFile(join(temp, 'browser.js'), 'utf8'),
+    });
+    assert.equal(
+      await page.evaluate(() => globalThis.txguardResult.fee.value),
+      '210000',
+    );
+    assert.equal(
+      await page.evaluate(() => globalThis.bitcoinResult),
+      'unknown',
+    );
+    assert.equal(networkRequests, 0);
+    browserResults.push({ name, version: browser.version(), networkRequests });
+  } finally {
+    await browser.close();
+  }
 }
 console.log(
-  'Actual Chromium Bitcoin and Ethereum operations passed with no network requests.',
+  'Actual browser Bitcoin and Ethereum operations passed with no network requests.',
 );
 // Execute the shipped README example against the installed package.
 const readme = await readFile('README.md', 'utf8');
@@ -310,7 +332,7 @@ const result = {
   commonjs: true,
   typescriptESM: true,
   typescriptCommonJS: true,
-  browser: 'Chromium headless: Ethereum and Bitcoin; zero network requests',
+  browsers: browserResults,
   cliExitCodes: [0, 1, 2, 3],
   readmeExamples: snippets.length,
   typescriptExamples: 1,
