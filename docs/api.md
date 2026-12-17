@@ -1,5 +1,7 @@
 # API reference
 
+Report-only APIs require a full live report; passing a summary to `withIntent` raises `INVALID_INPUT`. Decision/serialization options reject unknown keys and incorrect types. Unsupported text/Markdown format arguments and malformed custom-rule containers also raise typed input errors.
+
 Install the local tarball with `npm install ./txguard-0.1.0.tgz`. The package root exports both ESM and CommonJS entries, each with declarations. Import types such as `Report`, `Finding`, `Summary`, `Policy`, `Intent`, `BitcoinRequest`, and `EthereumRequest` from the root.
 
 | Export                                                    | Behavior                                                                      |

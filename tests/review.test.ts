@@ -8,6 +8,7 @@ import {
   compareIntent,
   withIntent,
   serializeReport,
+  formatReport,
   parseJsonInput,
   TxGuardError,
 } from '../src';
@@ -15,6 +16,57 @@ import { bitcoin, eth, recipient, script } from './fixtures';
 import { finding } from '../src/reporting';
 import vectors from './fixtures/bitcoinjs-transactions.json';
 import { Psbt } from 'bitcoinjs-lib';
+
+it('rejects a live summary used where withIntent requires a full report', () => {
+  const report = inspectEthereum({ transaction: eth });
+  expect(() =>
+    withIntent(report.summary as never, { chain: 'ethereum' }),
+  ).toThrow(TxGuardError);
+  expect(
+    withIntent(report, { chain: 'ethereum', valueWei: eth.value }).decision,
+  ).toBe('passed');
+});
+it('validates decision and reporting options at JavaScript boundaries', () => {
+  const report = inspectEthereum({
+    transaction: { to: recipient },
+    policy: { maxFee: 1n },
+  });
+  for (const options of [
+    null,
+    { rejectUnknown: 'false' },
+    { rejectUnkown: false },
+  ])
+    expect(() => applicationDecision(report, options as never)).toThrow(
+      TxGuardError,
+    );
+  for (const options of [null, { redact: 'false' }, { redcat: true }])
+    expect(() => serializeReport(report, options as never)).toThrow(
+      TxGuardError,
+    );
+  expect(() => formatReport(report, 'json' as never)).toThrow(TxGuardError);
+  expect(applicationDecision(report)).toBe('reject');
+  expect(applicationDecision(report, { rejectUnknown: false })).toBe('accept');
+});
+it('rejects malformed custom-rule containers with typed input errors', () => {
+  const report = inspectEthereum({ transaction: eth });
+  for (const rules of [
+    null,
+    {},
+    [false],
+    Array.from(
+      { length: 10001 },
+      () => () => finding('app.limit', 'passed', 'Within limit'),
+    ),
+  ])
+    expect(() => evaluatePolicy(report, {}, rules as never)).toThrow(
+      TxGuardError,
+    );
+  expect(
+    evaluatePolicy(report, {}, [
+      () => finding('app.limit', 'passed', 'Within limit'),
+    ]).decision,
+  ).toBe('passed');
+});
 
 it('rejects negative decoded output values before creating a report', () => {
   const f = bitcoin();

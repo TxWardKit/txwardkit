@@ -1,5 +1,7 @@
 # Policy reference
 
+Custom rules must be an array of functions with at most 10,000 entries. Container validation happens before rule execution; malformed containers raise `INVALID_INPUT`, while thrown rules or invalid findings raise `CUSTOM_RULE_ERROR`.
+
 Policy configurations are strict. A typo is an error, not an ignored check. JSON policies can include `schemaVersion: '1'`; monetary values must be canonical decimal strings. The programmatic API uses bigint. Recipient lists match all decoded destinations; Bitcoin change must be authorized explicitly. Ethereum recipient policies include the contract destination and decoded transfer recipient.
 
 Recipient entries must be valid addresses for the inspected chain and Bitcoin network. Bitcoin witness-address case differences are compared by the decoded script. Repeated required-information entries are bounded to four items. Recipient membership and Bitcoin output-intent matching use maps/sets rather than quadratic list searches.

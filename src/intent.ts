@@ -1,5 +1,5 @@
 import { intentSchema, parse, type Intent } from './schemas';
-import { finding, aggregate } from './reporting';
+import { finding, aggregate, validateReport } from './reporting';
 import type { Summary, Finding, Report } from './types';
 import { assertInspectionResult, sealReport } from './result';
 import { scriptForAddress } from './bitcoin-address';
@@ -125,6 +125,7 @@ export function compareIntent(
   return findings;
 }
 export function withIntent(report: Report, intent: Intent): Report {
+  validateReport(report);
   const intentFindings = compareIntent(report, intent);
   return sealReport({
     ...report,

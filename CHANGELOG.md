@@ -15,6 +15,8 @@ This experimental release candidate is unaudited. Publication remains owner-cont
 
 ### Fixed
 
+- Validate report-only intent calls, decision/reporting options and custom-rule containers with typed errors.
+
 - Reject altered or reconstructed inspection results at policy and decision boundaries.
 - Reject negative Bitcoin values, noncanonical lengths, trailing PSBT records and malformed final witnesses.
 - Keep noncanonical ERC-20 address padding unrecognized.

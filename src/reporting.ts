@@ -4,6 +4,13 @@ import { parse, amount, network, scriptHex, address, hex } from './schemas';
 import { assertInspectionResult, sealReport } from './result';
 import { TxGuardError } from './errors';
 
+const decisionOptionsSchema = z.strictObject({
+  rejectUnknown: z.boolean().optional(),
+});
+const serializationOptionsSchema = z.strictObject({
+  redact: z.boolean().optional(),
+});
+
 export function finding(
   ruleId: string,
   status: Finding['status'],
@@ -56,13 +63,14 @@ export function applicationDecision(
   options: { rejectUnknown?: boolean } = {},
 ): 'accept' | 'reject' | 'not_assessed' {
   validateReport(report);
+  const decisionOptions = parse(decisionOptionsSchema, options);
   const decision = aggregate([
     ...report.policyFindings,
     ...report.intentFindings,
   ]);
   if (
     decision === 'blocked' ||
-    (decision === 'unknown' && options.rejectUnknown !== false)
+    (decision === 'unknown' && decisionOptions.rejectUnknown !== false)
   )
     return 'reject';
   return decision === 'not_assessed' ? 'not_assessed' : 'accept';
@@ -286,7 +294,8 @@ export function serializeReport(
   options: { redact?: boolean } = {},
 ): string {
   validateReport(report);
-  const value = options.redact
+  const { redact } = parse(serializationOptionsSchema, options);
+  const value = redact
     ? {
         schemaVersion: report.schemaVersion,
         chain: report.chain,
@@ -335,6 +344,7 @@ export function formatReport(
   format: 'text' | 'markdown' = 'text',
 ): string {
   validateReport(report);
+  parse(z.enum(['text', 'markdown']), format);
   const lines = [
     `TxGuard: ${report.chain} — ${report.decision}`,
     `Fee (${report.fee.kind}): ${report.fee.value?.toString() ?? 'unknown'} ${report.fee.unit}`,

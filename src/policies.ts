@@ -21,6 +21,16 @@ export function evaluatePolicy(
   customRules: readonly CustomRule[] = [],
 ): Report {
   validateReport(report);
+  if (
+    !Array.isArray(customRules) ||
+    customRules.length > 10000 ||
+    customRules.some((rule) => typeof rule !== 'function')
+  ) {
+    throw new TxGuardError(
+      'INVALID_INPUT',
+      'Custom rules must be an array of functions with at most 10000 entries',
+    );
+  }
   const policy = definePolicy(input);
   const tx = report.summary;
   const findings = report.policyFindings.filter(
