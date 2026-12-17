@@ -1,6 +1,6 @@
 # Contributing
 
-Use Node.js 22.14+ or 24 LTS and npm. On PowerShell installations where npm.ps1 is disabled, use `npm.cmd` without changing execution policy.
+For development, use Node.js 22.18+ or 24.11+ LTS and npm, matching the build tool's engine requirements. The published SDK targets Node 22.14+ and 24. On PowerShell installations where npm.ps1 is disabled, use `npm.cmd` without changing execution policy.
 
 ```sh
 npm ci

@@ -2,7 +2,7 @@
 
 ## Local gates
 
-- Run `npm ci` and `npm run release:check` from Node 22.14+ or 24 LTS.
+- Run `npm ci` and `npm run release:check` from Node 22.18+ or 24.11+ LTS (the development toolchain's minimums).
 - Review actual coverage, audit output, package file allowlist and packed consumer results.
 - Review ENGINEERING_REPORT.md and remaining limitations. Passing static checks do not establish transaction safety.
 - Run `npm pack --dry-run` and inspect the tarball. Do not publish cached or stale output.
