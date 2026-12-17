@@ -4,8 +4,7 @@ coverage/
 .npm-cache/
 .research/
 *.tgz
-docs/.vitepress/cache/
-docs/.vitepress/dist/
+docs/_site/
 .consumer/
 .env*
 test-results/

@@ -6,6 +6,8 @@ TxGuard inspects Bitcoin and Ethereum transactions and evaluates application-def
 
 Version 0.1.0 is experimental and has not received an independent security audit. The package is prepared for publication; it is not yet published.
 
+Inspection reports and summaries are immutable live SDK results. Pass them directly to policy, intent and decision functions from the same loaded SDK entry. Copied or deserialized report objects are rejected; inspect the original transaction again after transport. JSON reports are review records, not authorization tokens.
+
 ## Installation
 
 For the local release candidate:
@@ -116,7 +118,7 @@ TxGuard does not sign, broadcast, simulate execution, check balances, or validat
 
 ## Documentation and contributing
 
-Start with [the guides](docs/index.md) and [API reference](docs/api.md). `npm run build:docs` creates a static site in `docs/.vitepress/dist`. Development and validation instructions are in [CONTRIBUTING.md](CONTRIBUTING.md). The [release checklist](RELEASE_CHECKLIST.md) describes owner-controlled publication.
+Start with [the guides](docs/index.md) and [API reference](docs/api.md). `npm run build:docs` creates a static site in `docs/_site`. Development and validation instructions are in [CONTRIBUTING.md](CONTRIBUTING.md). The [release checklist](RELEASE_CHECKLIST.md) describes owner-controlled publication.
 
 ## License
 

@@ -12,3 +12,12 @@
 - Synthetic regression/property tests, packed consumer checks and static documentation.
 
 This experimental release candidate is unaudited. Publication remains owner-controlled.
+
+### Fixed
+
+- Reject altered or reconstructed inspection results at policy and decision boundaries.
+- Reject negative Bitcoin values, noncanonical lengths, trailing PSBT records and malformed final witnesses.
+- Keep noncanonical ERC-20 address padding unrecognized.
+- Validate recipient policy addresses and reject duplicate JSON configuration keys.
+- Bound CLI reads through file descriptors and compare output intents in linear time.
+- Publish static documentation output to `docs/_site` and validate all three browser engines.

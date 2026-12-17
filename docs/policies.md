@@ -2,6 +2,8 @@
 
 Policy configurations are strict. A typo is an error, not an ignored check. JSON policies can include `schemaVersion: '1'`; monetary values must be canonical decimal strings. The programmatic API uses bigint. Recipient lists match all decoded destinations; Bitcoin change must be authorized explicitly. Ethereum recipient policies include the contract destination and decoded transfer recipient.
 
+Recipient entries must be valid addresses for the inspected chain and Bitcoin network. Bitcoin witness-address case differences are compared by the decoded script. Repeated required-information entries are bounded to four items. Recipient membership and Bitcoin output-intent matching use maps/sets rather than quadratic list searches.
+
 | Configuration                                                              | Meaning                                                                                 |
 | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
 | `maxFee`                                                                   | Satoshis or maximum execution-gas wei, according to chain                               |

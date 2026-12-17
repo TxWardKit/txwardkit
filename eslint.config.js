@@ -10,7 +10,7 @@ export default ts.config(
       '.research/**',
       '.consumer/**',
       '.browser-cache/**',
-      'docs/.vitepress/**',
+      'docs/_site/**',
     ],
   },
   js.configs.recommended,

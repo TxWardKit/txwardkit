@@ -20,7 +20,7 @@ Example policy.json:
 { "schemaVersion": "1", "maxFee": "300000", "allowedChainIds": [1] }
 ```
 
-Use `--policy policy.json` and `--format json|text|markdown`. The transaction path `-` reads stdin, with a bounded reader. JSON integers for monetary fields are rejected even if numerically small; use decimal strings without signs, leading zeroes, exponents, or fractions. JSON containing prototype-related keys is rejected.
+Use `--policy policy.json` and `--format json|text|markdown`. The transaction path `-` reads stdin. Files and stdin share a bounded descriptor reader, so file size changes or special files cannot bypass the read limit. JSON integers for monetary fields are rejected even if numerically small; use decimal strings without signs, leading zeroes, exponents, or fractions. JSON containing duplicate keys (including equivalent escaped names) or prototype-related keys is rejected.
 
 Exit 0 means passing or warning-only assessment; warnings are printed. Exit 1 is blocked; 2 is unknown or not assessed; 3 is invalid input or execution error. No policy can yield exit 2 even for a well-formed transaction. `--help` and `--version` exit 0.
 

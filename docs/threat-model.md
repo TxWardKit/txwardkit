@@ -2,6 +2,8 @@
 
 TxGuard operates before signing or broadcasting, with no network dependency, telemetry or secret material. The protected boundary is an application-defined static transaction policy, not consensus validity or contract execution.
 
+Live SDK reports are immutable and carry a private construction identity. All APIs consuming reports or summaries reject plain copies and reconstructed objects. This prevents fee, calldata, structural findings, or unit fields from being altered between inspection and evaluation. JSON output is a review record and cannot be promoted back into a live report. Reinspect source transaction data after transport; always bind the inspected payload to the payload actually signed. This boundary does not isolate malicious code already executing inside the application.
+
 | Threat                              | Handling and residual limitation                                                                                                                  |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Malformed encodings                 | Established parsers plus strict request schemas; typed errors replace dependency exceptions                                                       |

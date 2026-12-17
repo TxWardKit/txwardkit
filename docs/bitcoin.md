@@ -2,6 +2,8 @@
 
 Requests contain `format: 'raw' | 'psbt'`, `data`, and explicit `network: 'mainnet' | 'testnet' | 'regtest'`. A transaction does not encode its network. PSBT input accepts canonical Base64 or hexadecimal. Version 2 is rejected before the v0 parser.
 
+Raw transaction lengths must use minimal encoding. PSBT framing, key types, witness UTXO script lengths and finalized witness vectors are checked for canonical lengths, truncation and trailing data before they can contribute to a report. Decoded negative monetary values are rejected even when other UTXO information is missing.
+
 Optional `prevouts` entries have `txid`, `index`, `valueSats`, and optional hexadecimal `script`. Values are bigint satoshis, bounded by Bitcoin's maximum supply. Duplicate metadata, unused references, conflicting values/scripts, non-witness transaction ID mismatches, missing referenced indexes, and negative derived fees are rejected.
 
 Input provenance distinguishes caller values, witness UTXO metadata, non-witness metadata checked locally, and missing values. No provenance denotes external verification. A witness UTXO value cannot by itself prove the previous transaction's value. When final size and fee are available, `summary.feeRate` contains the exact fraction `{ numeratorSats, denominatorVbytes }`; it is never rounded to a floating-point number.
