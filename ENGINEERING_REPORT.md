@@ -1,116 +1,67 @@
 # TxGuard 0.1.0 engineering report
 
-Review date: 2026-12-18 (session date). This is an experimental, unaudited local release candidate. No npm publication, remote repository creation, push, public release, account configuration or documentation deployment has occurred.
+Reviewed on 2026-12-18. This report supersedes the earlier implementation handoff. Results below come from source inspection and executed checks, not the earlier coverage claims. TxGuard remains experimental and has not received an independent security audit.
 
-## Architecture and implemented behavior
+## Architecture and supported behavior
 
-Single TypeScript package with three runtime dependencies: bitcoinjs-lib 7.0.5, viem 2.58.14 and Zod 4.6.7 (installed versions). `src/bitcoin.ts` and `src/ethereum.ts` decode and normalize; `schemas.ts` validates runtime inputs; `policies.ts` evaluates deterministic rules; `intent.ts` compares supplied intent; `reporting.ts` aggregates findings and formats reports. `types.ts` defines normalized reports; `errors.ts` supplies stable typed exceptions. The SDK entry has no filesystem imports. Node-specific reading and argument handling live in `cli.ts`.
+One TypeScript package. `bitcoin.ts` and `ethereum.ts` decode and normalize using bitcoinjs-lib and viem; `schemas.ts` validates runtime inputs; `policies.ts` evaluates rules; `intent.ts` compares supplied intent; `reporting.ts` aggregates and formats results. `bitcoin-address.ts` validates network-specific address comparisons. `result.ts` creates immutable live results with private construction identity. `cli.ts` contains the Node filesystem boundary; the SDK entry has no filesystem imports.
 
-The small, flat module layout keeps protocol and application logic distinct without empty directories or one-use abstraction layers. Monetary values use bigint, uint256 bounds or Bitcoin supply bounds. Ratio limits use integer cross-multiplication; Bitcoin fee rates are reported as exact numerator/denominator fractions.
+Bitcoin formats: raw hex and PSBT v0 hex/Base64. Reports cover input references, sequences, version/locktime, network-aware output scripts/addresses, duplicate inputs, RBF signaling, exact known fees, and final versus unsigned size. Fee rates are exact satoshi/vbyte fractions. Previous-transaction IDs/indexes and cross-source metadata consistency are checked locally. Values remain caller/PSBT metadata, never proof of blockchain state or unspentness.
 
-Bitcoin supports raw hexadecimal transactions and PSBT v0 hexadecimal/Base64. It reports version, locktime, inputs/sequences, output scripts/addresses/values, duplicate inputs, sequence RBF, known fees, size provenance, and final weight/vsize when available. P2PKH, P2SH, P2WPKH, P2WSH, P2TR, OP_RETURN and unknown patterns are distinguished. Non-witness txid/index checks, caller/PSBT conflicts, supply overflow and negative fees are handled explicitly. Metadata provenance never claims external verification.
+Ethereum formats: structured requests and serialized legacy, EIP-2930 and EIP-1559 envelopes. Native monetary values and execution-gas limits use bigint. Gas cost is a maximum execution-gas bound. ERC-20 transfer, approve and transferFrom require canonical ABI encoding; a trusted caller ABI can decode additional canonical calls. No selector establishes contract behavior or token identity. Total native spending outside mainnet requires explicit caller-declared L1 fee context; unsupported L2 costs remain outside scope.
 
-Ethereum supports structured requests and serialized legacy, EIP-2930 and EIP-1559 envelopes, including parsing signature fields without verifying signatures. It reports recipient, chain ID, value, nonce, gas and fee fields, maximum execution-gas cost, selector, creation, ERC-20 transfer/approve/transferFrom and optional trusted ABI decoding. Contradictory fee fields and arithmetic overflow are rejected. Mainnet provides L1 fee context; other chain IDs require caller-declared L1 context for total-spend policies, otherwise the result is unknown.
+Policies cover fees, intended native amounts, known total native spend, exact basis-point ratios, recipients, required information, Bitcoin outputs/scripts/RBF, Ethereum chain IDs/spenders/approvals/calldata/creation, and trusted synchronous custom rules. Required unknowns prevent a passed decision and are rejected by default. Empty/inapplicable policy sets are not an assessment. Intent checks compare exact Bitcoin output multisets and supported Ethereum fields. Outputs are never inferred to be change.
 
-Policies cover native amount, absolute fee, known total native spend, exact fee ratios, allowed/blocked destinations, required information, Bitcoin output expectations/scripts/duplicates/RBF, and Ethereum chain IDs/spenders/unlimited approvals/calldata/creation. Custom rules are trusted synchronous functions with validated findings and cloned summaries. Required unknowns prevent passing decisions and default application acceptance fails closed. Empty/inapplicable policies are not an assessment. Selector warnings remain visible.
+API: inspection functions, `definePolicy`, `evaluatePolicy`, `compareIntent`, `withIntent`, `applicationDecision`, JSON/text/Markdown reporting, strict schemas, typed errors and exported request/report types. Live reports and summaries are frozen SDK results; copies, prototype imitations, reconstructed JSON, and results from another loaded SDK entry are rejected at consuming boundaries. Transport original transaction data and reinspect it. The in-process identity does not authenticate a signing payload or blockchain state.
 
-Intent checks compare exact Bitcoin output multisets, including values and counts, and explicit authorization of extra outputs. Ethereum checks supplied chain IDs, recipient, native value, calldata, creation, spender and approval amount. `withIntent` recomputes the aggregate decision.
+CLI: Bitcoin raw/PSBT files with explicit network, Ethereum JSON/serialized input, policy files, bounded stdin, text/JSON/Markdown, help and version. Files and stdin share a bounded descriptor reader. Exit codes are 0 passing/warning, 1 blocked, 2 unknown/not assessed, 3 invalid input/execution error. JSON monetary fields are canonical decimal strings; duplicate and prototype-related keys are rejected.
 
-Public API: `inspectBitcoin`, `inspectEthereum`, `definePolicy`, `evaluatePolicy`, `compareIntent`, `withIntent`, `applicationDecision`, `serializeReport`, `formatReport`, `parseJsonInput`, strict policy/intent schemas, typed errors and public report/request types. `classifyScript` exposes pattern classification. README examples exercise the packed package.
+## Research, dependencies and supply chain
 
-CLI: help/version; Bitcoin `--hex-file`/`--psbt-file` plus explicit network; Ethereum `--file`; optional `--policy`; JSON/text/Markdown; bounded stdin via `-`. Exit codes: 0 passing/warning, 1 blocked, 2 unknown/not assessed, 3 invalid input. Monetary JSON uses canonical decimal strings. No command arguments are executed as shell code.
+[Market research](docs/market-research.md) records source study and overlap with bitcoinjs-lib, scure-btc-signer, noble-curves, viem, ethers, Adamik, Caravan and existing policy/intent products. No first-or-only claim is made. No implementation code was copied. Public Bitcoin size fixtures retain the upstream MIT notice, and the signed EIP-155 example is attributed without signing material.
 
-## Research and dependency choices
+Runtime versions remain bitcoinjs-lib 7.0.5, viem 2.58.14 and Zod 4.6.7; current registry latest metadata matched these versions during review. All three are MIT licensed. A fresh consumer's transitive runtime inventory produced 43 dependency entries including repeated graph occurrences; all declared MIT. Runtime dependencies remain external to the SDK bundle and carry their own notices. The lockfile fixes exact development resolution.
 
-See [market research](docs/market-research.md) for dated registry observations and source URLs. Studied bitcoinjs-lib, scure-btc-signer, noble-curves and viem source/configuration/tests where available. Also compared ethers, Adamik, Caravan, ceg-intent, txfence and MetaMask transaction infrastructure. Intent verification and policies already exist elsewhere; no first-or-only claim is made.
+Build/test versions include TypeScript 6.0.3, tsup 9.0.0, Vitest/coverage 5.1.2, fast-check 5.0.1, ESLint 10.17.0, Prettier 3.10.3, esbuild 0.28.2, Playwright 1.66.0, marked 18.4.2, publint 0.3.25 and Are The Types Wrong 0.18.6. Development requires Node 22.18+ or 24.11+; the SDK declares Node 22.14+ and 24.
 
-bitcoinjs-lib handles protocol parsing and PSBT metadata; viem supplies Ethereum envelope and ABI utilities; Zod supplies strict schemas. No cryptographic primitive was implemented. Installed development versions: TypeScript 6.0.3, tsup 9.0.0, Vitest/coverage 5.1.2, fast-check 5.0.1, ESLint 10.17.0, typescript-eslint 8.76.0, Prettier 3.10.3, esbuild 0.28.2, Playwright 1.66.0, marked 18.4.2, publint 0.3.25 and Are The Types Wrong 0.18.6. Exact transitive resolution is in package-lock.json.
+`npm audit` reported zero advisories. `npm audit signatures` exited 0: 264 installed packages had verified registry signatures and 103 had verified attestations. This does not certify TxGuard or guarantee dependency safety. Public registry HTTP 404 was reproduced for both proposed package names, and the intended public GitHub repository returned HTTP 404. Neither response reserves a name or reveals private repositories.
 
-VitePress was evaluated but removed after npm audit reported vulnerable transitive Vite/esbuild versions (including a critical Vite finding). The replacement is a small static Markdown builder using marked; it emits ten locally authored documentation pages, original SVG branding and no application server. The runtime dependency set is unchanged.
+## Maintainer review
 
-Public npm lookups of `txguard` and `@dansonofbass/txguard` returned registry HTTP 404, while dependency lookups succeeded. Public GitHub `dansonofbass/txguard` lookup returned HTTP 404. These observations do not guarantee name registration rights or reveal private repositories. A separate cache EPERM failure was resolved using a workspace-local npm cache and was not mistaken for name availability.
+The review reproduced and fixed report tampering, permissive Bitcoin/PSBT framing, negative decoded Bitcoin values, malformed finalized witnesses, noncanonical ERC-20 padding, invalid recipient policy addresses, duplicate JSON keys, unbounded special-file reads, and quadratic output matching. See [FINAL_REVIEW.md](FINAL_REVIEW.md) for impact, fixes and regression evidence.
 
-## Measured validation
+The documentation builder itself still used a framework-specific hidden output directory despite being a custom Markdown builder. It now writes to `docs/_site`, and all deployment instructions and ignores match. External Markdown URLs are preserved rather than rewritten to nonexistent HTML URLs. The built site has ten pages; 109 local links and preservation of external Markdown URLs were checked.
 
-Environment: Windows, Node.js 24.18.0, npm 11.16.0, Git 2.55.0.windows.2. The preinstalled Node 24 LTS was retained. PowerShell's blocked npm.ps1 shim was bypassed using npm.cmd; execution policy was not changed.
+Every tracked source file, new helper, test, example, configuration, workflow and documentation page was inspected. No compiler or coverage gate was weakened. Original commit history and fixture attribution were retained. No SDK debug logging, unfinished implementation, private signing material or credentials was found. CLI and developer-script output is intentional. Generated caches, portable runtimes, tarballs, coverage and source-study material remain ignored.
 
-Current test result: 82 tests pass across four Vitest files. Two deterministic property tests exercise 100 ratio cases (seed 140174) and 50 Bitcoin monetary cases (seed 174370). These runs are not counted as separate tests. Synthetic fixtures are original MIT-licensed data. No RPC, funds, private keys or wallet records are required.
+## Measured tests and runtime verification
 
-Final coverage: lines 98.41% (372/378), functions 100% (70/70), branches 96.33% (552/573), statements 98.52% (401/407). SDK code is measured; the standalone CLI is exercised as an installed package rather than included in source instrumentation. Schema and error modules are included in the JSON coverage report even when the console table elides fully covered files.
+99 Vitest tests pass across five files: 82 existing tests plus 17 review cases. Property tests use seeds 140174 (100 ratio cases) and 174370 (50 Bitcoin amount cases); iterations are not counted as separate tests. Public Bitcoin vectors check non-witness and witness weight/vsize; EIP-155 checks signed-envelope parsing and exact gas cost. Private keys are neither stored nor used.
 
-All mandatory checks completed successfully in the final post-review aggregate run:
+Measured SDK coverage: 96.91% lines (471/486), 100% functions (82/82), 95.57% branches (626/655), 97.12% statements (507/522). CLI behavior is exercised through installed artifacts rather than included in SDK source instrumentation.
 
-| Command                           | Exit code / result                                   |
-| --------------------------------- | ---------------------------------------------------- |
-| `npm ci`                          | 0; installed from the lockfile                       |
-| `npm run format:check`            | 0                                                    |
-| `npm run lint`                    | 0                                                    |
-| `npm run typecheck`               | 0; strict options retained                           |
-| `npm run test`                    | 0; 82 tests, four files                              |
-| `npm run test:coverage`           | 0; all coverage gates passed                         |
-| `npm run build`                   | 0; ESM, CJS, both declarations and CLI               |
-| `npm run build:docs`              | 0; ten static pages                                  |
-| `npm run check:package`           | 0; publint and Are The Types Wrong                   |
-| `npm run test:consumer`           | 0; installed tarball, types, CLI, examples, Chromium |
-| `npm run release:check`           | 0; complete ordered aggregate including audit        |
-| `npm audit --audit-level=low`     | 0; zero vulnerabilities                              |
-| `npm pack --dry-run` / `npm pack` | 0; intended allowlist inspected                      |
+Executed environments: Windows Node 24.18.0 and portable Node 22.24.0; native Linux Node 22.24.0 inside the existing Ubuntu WSL distribution. Portable Node binaries were SHA-256 checked against official HTTPS checksum manifests, without changing system installations. Windows packed consumers compiled ESM/CommonJS declarations without skipLibCheck, executed both README examples and the standalone TypeScript example, tested CLI exit codes and malformed/oversized inputs, and ran Chromium 160.0.8195.19, Firefox 162.0 and WebKit 27.2 with zero SDK network requests. Native Linux consumers exercised ESM/CJS, result integrity, CLI codes 0–3 and bounded `/dev/zero` reading.
 
-publint's sole informational suggestion was to declare sideEffects for bundler optimization; no such promise is required for correctness and none was added. Are The Types Wrong reported no problems. No mandatory validation gate remains unresolved locally.
+No macOS process, native Linux Node 24 release suite, or Linux browser run is claimed. GitHub Actions covers Node 22/24 on Ubuntu, Windows and macOS, with three browsers. Remote CI has not run. Linux smoke checks are not represented as the full remote matrix.
 
-An earlier aggregate run stopped with a nonzero exit at formatting because a final tsconfig edit was still in progress. No checks were bypassed; formatting was corrected and the complete suite subsequently passed. Earlier test-fixture problems were fixed without reducing compiler strictness or coverage thresholds.
+## Release validation and artifacts
 
-Final packed consumer verification passed JavaScript ESM import, CommonJS require, NodeNext ESM/CommonJS declaration compilation without skipLibCheck, CLI exit codes 0–3, both README JavaScript examples, standalone TypeScript example compilation/execution, warnings, invalid policies, oversized CLI files, Bitcoin network requirements, Markdown output and browser bundling/execution. TypeScript consumer checks use actual package exports rather than workspace paths.
+The final complete post-review `npm run release:check` passed with exit code 0. Its clean `npm ci`, formatting, lint, strict type checking, tests, coverage, SDK build, documentation build, package validators, fresh tarball consumers and advisory audit all exited 0. Separate final `npm pack --dry-run` and `npm pack` both exited 0. The installed consumer ran every browser engine; the aggregate explicitly overrides diagnostic browser subsets.
 
-Actual browser execution: headless Chromium 160.0.8195.19, Ethereum fee/policy inspection and Bitcoin unknown-fee inspection, zero network requests during SDK operations. Browser bundling succeeded with esbuild platform `browser`. Firefox, WebKit and a manual graphical browser review were not run.
+Final artifact: `txguard-0.1.0.tgz`, 43,966 bytes compressed and 187,199 bytes unpacked, with exactly ten intended files. SHA-256: `6be1611042a89e31e554b971c28586408375fb9e52be84c5a23de1c83b44be5c`. Explicit repacking reproduced the consumer artifact. No remote package or documentation deployment was performed.
 
-Final verified tarball: `txguard-0.1.0.tgz`, 39,115 bytes compressed / 165,256 bytes unpacked, ten intended files. Package contents are README, SECURITY, CHANGELOG, LICENSE, package.json, ESM/CJS SDK, their declarations and CLI. Dependencies resolve from a fresh temporary installation outside the repository. No workspace link is used.
+The final checksum-identical artifact passed repeated native Linux checks and the complete Node 22 Windows consumer suite, including all three browsers. The checksum was recalculated after the final consumer repack and remained unchanged. The working tree is clean at handoff after the report-only commit; generated artifacts and caches remain ignored. The final verdict is READY FOR OWNER-CONTROLLED PUBLICATION, with external CI/setup and independent auditing explicitly unclaimed.
 
-Node 24.18.0 on Windows is locally verified. Node 22 and Linux/macOS have not been executed locally; CI is prepared for Node 22/24 on Ubuntu and Windows. No remote Actions result is claimed. The SDK engine floor is Node 22.14/24; development uses tsup 9, requiring Node 22.18+ or 24.11+. Browser checks are actual Chromium execution, not solely bundler success.
+publint emitted only an informational suggestion about sideEffects metadata; Are The Types Wrong found no problems. npm emitted an allow-scripts inventory warning for esbuild; actual SDK and browser builds succeeded, and no install-script allowlist was changed. No vulnerability, compiler, lint, test, coverage or package check was suppressed.
 
-## Maintainer review and security findings
+Build artifacts are ESM/CJS SDKs, matching declarations and CLI. The package allowlist is checked against exactly ten intended paths, not a broad filename pattern. Fresh consumer projects install the generated tarball outside the repository; no workspace links are used. The static documentation site is `docs/_site`, built by `npm run build:docs`; no framework CLI or development server is required.
 
-Reviewed all authored source, tests, configuration, scripts, workflows, documentation and examples. Resulting changes:
+## Release controls, limitations and next steps
 
-- Replaced vulnerable documentation tooling and removed its dependency tree.
-- Prevented unknown chain context from silently passing total-spend checks.
-- Added strict normalized-summary and report-consistency validation.
-- Reported Bitcoin fee rates as exact fractions and kept unsigned estimates separate.
-- Removed unused imports and an unnecessary CLI read wrapper.
-- Avoided shell execution in package consumer/release orchestration.
-- Moved build cleanup before parallel entry builds to avoid output deletion races.
-- Added LF checkout rules for Windows formatting consistency.
-- Moved the standalone example to package-root imports and packed compilation/execution.
-- Retained genuine warnings, required unknowns and explicit unsupported features.
+CI has read-only contents access and no publishing job. The release workflow is manual, restricted to main, uses a named npm-release environment, and grants OIDC token permission only to publishing. Action commit references were rechecked against GitHub and returned HTTP 200 with matching SHAs. The owner must configure required environment reviewers and npm's matching publisher relationship before use. Ordinary pushes and pull requests never publish. Initial account-authenticated publication and later OIDC publication remain separate, documented steps.
 
-Source/repository scans found no TODO implementations, raw private keys, access tokens, private fixtures or debug statements in SDK source. Console output occurs only in the CLI, documentation examples and developer validation scripts. Strict TypeScript remains enabled, including unchecked indexes and exact optional properties. No lint suppressions, arbitrary expression evaluation, private-key operations or network clients were added.
+Unsupported: PSBT v2, signing/broadcasting, custody, blockchain-state verification, signature verification, simulation, blobs, EIP-7702 authorizations, account abstraction, L2 fee accounting and additional chains. Intrinsic gas, balances, base-fee viability and consensus acceptance are not assessed. Required unknowns fail closed unless the caller explicitly opts out. Custom rules and caller ABIs are trusted application inputs. A passing configured policy never establishes universal transaction safety.
 
-The latest completed npm audit found zero vulnerabilities across 265 packages. This is a registry advisory result, not an audit of TxGuard. Input limits, metadata assumptions, trusted custom rules and ABI limitations are documented in the threat model. CLI oversized input, malformed encodings, strict configuration keys, ratio precision, unknown aggregation and inconsistent metadata have regression coverage.
+Deferred: independent security audit, playground, broader protocol vectors and full external runtime matrix. Recommended next work is independent review and real CI evidence before protocol expansion. Publication, repository creation/push, public releases, documentation deployment and account settings remain owner-controlled; none was performed during this review.
 
-Malformed report values are rejected by schemas; custom rule evidence is application-controlled. Hostile getters/proxies and custom code are not a sandbox boundary. Selector recognition never establishes contract behavior. Applications must authenticate their supplied metadata and configure meaningful policies.
-
-## Unsupported, deferred and external work
-
-Unsupported: PSBT v2, signing/broadcasting, custody/seed handling, blockchain-state validation, smart-contract simulation, blob fee accounting, EIP-7702 authorization processing, ERC-4337/account abstraction, L2 fee accounting, arbitrary contract analysis, additional chains. Unsupported envelopes are explicitly rejected. Unknown metadata and missing size/fees are reported.
-
-Deferred: interactive playground, additional browsers, independent audit, expanded protocol vectors and external review. These are not represented as implemented features. The lightweight static documentation site is implemented; no deployment has occurred.
-
-External setup remains owner-controlled: GitHub repository creation/push, real CI execution, private vulnerability reporting, protected npm-release environment, first npm publication and trusted publisher relationship. Workflow-dispatch publishing uses immutable verified Actions commits and OIDC permissions; no push/PR publishes. npm trusted publishing requirements were checked against the official docs: Node 22.14+, npm 11.5.1+, matching package/repository/workflow/environment settings. An unpublished package is not assumed to have this setup.
-
-Publication and deployment instructions are in [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md), including a separate initial publication path. Suggested repository description: “Offline transaction inspection and configurable policy enforcement for Bitcoin and Ethereum.” Release notes are in CHANGELOG.md. Future work should prioritize independent review, broader public protocol vectors, more browser/runtime verification and clearer integration patterns before expanding protocol scope.
-
-## Local history and final gate
-
-Focused local commits:
-
-- `ff06166` — initialize package and strict tooling.
-- `06e8c56` — inspection, policies and intent.
-- `c6706ba` — regression/property tests and packed consumers.
-- `958de32` — documentation and owner-controlled release workflows.
-- `398006b` — expanded packed CLI checks, standalone TypeScript example and LF checkout rules.
-
-Final validation and report commits will follow these commits; use `git log --oneline` for their hashes rather than embedding a self-referential report commit hash. No historical authorship, dates or contributors were invented. Git uses the preconfigured user identity.
-
-Final aggregate gate: passed, exit code 0. All local mandatory gates passed after maintainer review. Handoff status: clean tracked working tree, checked after the final report commit, with ignored build output, tarball, coverage, npm/browser caches and source-study notes retained locally. No generated artifacts or caches are tracked. Only documentation clarifications and recording measured results followed the successful aggregate run; formatting and the ten-page documentation build both passed again after these edits.
-
-Git metadata was initially owned by the sandbox account. Ownership of the newly created `.git` directory was assigned to the existing Windows user so ordinary Git works without a global safe-directory exception. No global Git identity or settings were changed. Local commits and verification do not constitute independent review or production certification.
+[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) contains exact operator commands and deployment instructions. [FINAL_REVIEW.md](FINAL_REVIEW.md) contains the final verdict, measured handoff and local commit references. Original implementation commits remain intact; review commits are `9aefc7b`, `e50f9eb`, `8a94e0f` and `0c90db0`. The final report-only commit is discoverable with `git log -1`; its own hash is not embedded recursively.
