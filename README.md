@@ -95,16 +95,16 @@ Serialized reports represent bigint values as decimal strings.
 
 ## Supported protocols
 
-| Feature | Bitcoin | Ethereum |
-| --- | --- | --- |
-| Raw transaction inspection | Yes | Yes |
-| Structured transaction requests | — | Yes |
-| PSBT v0 | Yes | — |
-| Native fee inspection | Yes | Yes |
-| ERC-20 calldata | — | Yes |
-| Configurable policies | Yes | Yes |
-| Transaction intent | Yes | Yes |
-| Offline inspection | Yes | Yes |
+| Feature                         | Bitcoin | Ethereum |
+| ------------------------------- | ------- | -------- |
+| Raw transaction inspection      | Yes     | Yes      |
+| Structured transaction requests | —       | Yes      |
+| PSBT v0                         | Yes     | —        |
+| Native fee inspection           | Yes     | Yes      |
+| ERC-20 calldata                 | —       | Yes      |
+| Configurable policies           | Yes     | Yes      |
+| Transaction intent              | Yes     | Yes      |
+| Offline inspection              | Yes     | Yes      |
 
 ## Bitcoin
 
@@ -218,11 +218,11 @@ For Bitcoin, callers must explicitly provide `intendedRecipientAmountSats`, excl
 
 ### Policy decisions
 
-| Decision | Meaning |
-| --- | --- |
-| `passed` | Applicable required checks passed |
-| `blocked` | A required policy check failed |
-| `unknown` | Required information is unavailable |
+| Decision       | Meaning                             |
+| -------------- | ----------------------------------- |
+| `passed`       | Applicable required checks passed   |
+| `blocked`      | A required policy check failed      |
+| `unknown`      | Required information is unavailable |
 | `not_assessed` | No applicable checks were evaluated |
 
 Warnings remain visible in inspection reports.
@@ -301,28 +301,28 @@ Monetary JSON fields must be canonical decimal strings.
 
 ### Exit codes
 
-| Code | Meaning |
-| --- | --- |
-| 0 | Passing or warning |
-| 1 | Blocked |
-| 2 | Unknown or not assessed |
-| 3 | Invalid input or execution error |
+| Code | Meaning                          |
+| ---- | -------------------------------- |
+| 0    | Passing or warning               |
+| 1    | Blocked                          |
+| 2    | Unknown or not assessed          |
+| 3    | Invalid input or execution error |
 
 [CLI reference](https://github.com/TxWardKit/txwardkit/blob/main/docs/cli.md)
 
 ## Supported environments
 
-| Environment | Support |
-| --- | --- |
-| Node.js 22 | 22.14.0 and later within the 22.x line |
-| Node.js 24 | Supported |
-| TypeScript | Included declarations |
-| ES Modules | Supported |
-| CommonJS | Supported |
-| Browsers | Supported through bundling |
-| Windows | CI tested |
-| Linux | CI tested |
-| macOS | CI tested |
+| Environment | Support                                |
+| ----------- | -------------------------------------- |
+| Node.js 22  | 22.14.0 and later within the 22.x line |
+| Node.js 24  | Supported                              |
+| TypeScript  | Included declarations                  |
+| ES Modules  | Supported                              |
+| CommonJS    | Supported                              |
+| Browsers    | Supported through bundling             |
+| Windows     | CI tested                              |
+| Linux       | CI tested                              |
+| macOS       | CI tested                              |
 
 The SDK has no filesystem or provider requirement and can be bundled for browsers.
 
